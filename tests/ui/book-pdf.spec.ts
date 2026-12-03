@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==','base64');
+test('maintenance book prints to a PDF with the vehicle sheet, in Japanese too',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Explorer la démonstration'}).click();await page.locator('#language-select').selectOption('ja');
+ await page.locator('nav [data-page="book"]').click();
+ await page.evaluate(()=>{window.print=()=>{};});
+ await page.locator('[data-action="book-pdf"]').first().click();
+ await page.getByRole('dialog').locator('[type="submit"]').click();
+ const root=page.locator('#print-root');await expect(root).toHaveCount(1);
+ await expect(root.locator('h1')).toHaveText('整備記録');
+ await expect(root.locator('.report-table tbody tr').first()). toBeAttached();
+ await page.emulateMedia({media:'print'});
+ await expect(page.locator('#app')).toBeHidden();await expect(root).toBeVisible();
+ const pdf=await page.pdf({format:'A4'});expect(pdf.subarray(0,5).toString()).toBe('%PDF-');expect(pdf.length).toBeGreaterThan(2000);
+});
+test('invoice photo: attach, preview and delete',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/');await page.getByRole('button',{name:'Explorer la démonstration'}).click();
+ await page.locator('nav [data-page="book"]').click();
+ await page.locator('[data-action="service"]').first().click();
+ const d=page.getByRole('dialog');await d.locator('[name="title"]').fill('Facture é 日本');await d.locator('[name="date"]').fill('2026-01-10');
+ await d.locator('[name="km"]').fill('50000');await d.locator('[name="cost"]').fill('120');
+ await d.locator('input[type="file"]').setInputFiles({name:'facture.png',mimeType:'image/png',buffer:png});
+ await d.getByRole('button',{name:'Enregistrer',exact:true}).click();
+ const card=page.locator('.service-card',{hasText:'Facture é 日本'});await expect(card.locator('.attachment')).toContainText('facture.png');
+ await card.locator('[data-action="attachment-preview"]').click();
+ await expect(page.getByRole('dialog').locator('img.attachment-preview')).toBeVisible();
+ await page.getByRole('dialog').getByRole('button',{name:'Fermer'}).last().click();
+ await card.locator('[data-action="attachment-delete"]').click();
+ await page.getByRole('dialog').locator('[name="confirm"]').check();await page.getByRole('dialog').locator('[type="submit"]').click();
+ await expect(card.locator('.attachment')).toHaveCount(0);expect(errors).toEqual([]);
+});

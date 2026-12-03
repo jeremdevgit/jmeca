@@ -34,3 +34,25 @@ export function fleetCsv(vault:Vault,vehicles:Vehicle[],now=today()){
  }
  return '\ufeff'+[header,...rows].map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
 }
+
+export interface ReportFormat{date:(iso:string)=>string;n:(x:number)=>string;money:(x:number)=>string}
+export interface BookOptions{includeIdentifiers:boolean;now?:string;format?:ReportFormat}
+const plain:ReportFormat={date:s=>s,n:x=>String(x),money:x=>x.toFixed(2)+' €'};
+const escapeHtml=(x:unknown)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+
+/**
+ * Printable maintenance book of one vehicle (to be saved as PDF, e.g. for a sale).
+ * Never includes owner, notes, registration document or attachments; the plate
+ * and VIN are included only when `includeIdentifiers` is true. All values are escaped.
+ */
+export function maintenanceBookHtml(vault:Vault,vehicle:Vehicle,options:BookOptions){
+ const f=options.format??plain,now=options.now??today();
+ const list=vault.services.filter(s=>s.vehicleId===vehicle.id).sort((a,b)=>a.date.localeCompare(b.date)||a.km-b.km);
+ const total=list.reduce((sum,s)=>sum+s.cost,0);
+ const rows:[string,string][]=[['Marque',vehicle.make],['Modèle',vehicle.model],['Version',vehicle.version],['Année',String(vehicle.year)],['Énergie',vehicle.energy],['Boîte de vitesses',vehicle.specs.transmission],['Première immatriculation',vehicle.registrationDate?f.date(vehicle.registrationDate):''],['Kilométrage actuel',f.n(vehicle.odometer)+' km']];
+ if(options.includeIdentifiers)rows.push(['Immatriculation',vehicle.registration],['Numéro de série (VIN)',vehicle.vin]);
+ const identity=rows.filter(([,v])=>v.trim()).map(([k,v])=>`<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('');
+ const body=list.length?`<table class="report-table"><thead><tr><th>Date</th><th>Kilométrage</th><th>Intervention</th><th>Garage</th><th>Coût</th></tr></thead><tbody>${list.map(s=>`<tr><td>${escapeHtml(f.date(s.date))}</td><td class="num">${escapeHtml(f.n(s.km))} km</td><td><strong>${escapeHtml(s.title)}</strong>${s.notes?`<div class="report-note">${escapeHtml(s.notes)}</div>`:''}</td><td>${escapeHtml(s.garage)}</td><td class="num">${escapeHtml(f.money(s.cost))}</td></tr>`).join('')}</tbody></table>`:'<p class="report-empty">Aucune intervention enregistrée.</p>';
+ const summary=list.length?`<p class="report-summary"><strong>${list.length}</strong> interventions <span>·</span> <strong>${escapeHtml(f.money(total))}</strong> d’entretien enregistré</p>`:'';
+ return `<article class="report"><header><h1>Carnet d’entretien</h1><h2>${escapeHtml((vehicle.make+' '+vehicle.model+' '+vehicle.version).trim())} · ${vehicle.year}</h2></header><section><h3>Fiche du véhicule</h3><table class="report-identity"><tbody>${identity}</tbody></table></section><section><h3>Historique d’entretien</h3>${summary}${body}</section><footer><span>Édité le</span> <time>${escapeHtml(f.date(now))}</time> · <span>Document généré par JMeca. Informations déclarées par le propriétaire.</span></footer></article>`;
+}

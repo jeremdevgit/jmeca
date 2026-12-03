@@ -30,6 +30,7 @@ JMeca ist eine Desktop-Garage mit Wartungsheft, gebaut mit Tauri 2, Rust und Typ
 - **Mehrere Fahrzeuge**, Kunden- oder Familienordner, Flottensuche und schneller Wechsel.
 - **Wartung**: Teile, eigene Intervalle nach Datum oder Kilometerstand, anstehende und überfällige Erinnerungen, Flotten-Wartungsliste, CSV-Bericht pro Kundenordner.
 - **Digitales Serviceheft** mit Rechnungen und Fotos, Fahrzeugschein und technischen Notizen.
+- **PDF-Export des Wartungshefts** (Fahrzeugdatenblatt, datierte Historie, Kosten), nützlich beim Verkauf, ohne unnötige persönliche Daten.
 - **Kraftstoff und Kosten**: Verbrauch, Ausgaben und Preise französischer Tankstellen aus offiziellen offenen Daten.
 - **Offline-Katalog** mit 53.596 Versionen von 1980–2026 (EPA, ADEME und Herstellerarchive), neun generische 3D-Silhouetten, ein anpassbares Audi-A3-8P-Modell und GLB-Import.
 
