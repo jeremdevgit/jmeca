@@ -563,6 +563,7 @@
   "Exporter le carnet d’entretien en PDF": "整備記録をPDFで書き出す",
   "Le carnet contient la fiche du véhicule et l’historique daté des interventions (kilométrage, garage, coût, observations). Le propriétaire, les notes du véhicule, la carte grise et les pièces jointes ne sont jamais inclus.": "車両情報と日付付きの整備履歴（走行距離、整備工場、費用、備考）を含みます。所有者、車両メモ、車検証、添付ファイルは含まれません。",
   "Inclure l’immatriculation et le numéro de série (VIN)": "ナンバーと車台番号（VIN）を含める",
+  "Inclure les observations": "備考を含める",
   "Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».": "印刷ダイアログで「PDFとして保存」を選んでください。",
   "Générer le PDF": "PDFを作成",
   "Impression indisponible.": "印刷できません。",

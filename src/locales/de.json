@@ -563,6 +563,7 @@
   "Exporter le carnet d’entretien en PDF": "Wartungsheft als PDF exportieren",
   "Le carnet contient la fiche du véhicule et l’historique daté des interventions (kilométrage, garage, coût, observations). Le propriétaire, les notes du véhicule, la carte grise et les pièces jointes ne sont jamais inclus.": "Das Heft enthält das Fahrzeugdatenblatt und die datierte Wartungshistorie (Kilometerstand, Werkstatt, Kosten, Bemerkungen). Halter, Fahrzeugnotizen, Fahrzeugschein und Anhänge werden nie aufgenommen.",
   "Inclure l’immatriculation et le numéro de série (VIN)": "Kennzeichen und Fahrgestellnummer (VIN) aufnehmen",
+  "Inclure les observations": "Bemerkungen aufnehmen",
   "Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».": "Wählen Sie im Druckdialog „Als PDF speichern“.",
   "Générer le PDF": "PDF erstellen",
   "Impression indisponible.": "Drucken ist nicht verfügbar.",

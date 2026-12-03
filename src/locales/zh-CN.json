@@ -563,6 +563,7 @@
   "Exporter le carnet d’entretien en PDF": "将保养手册导出为 PDF",
   "Le carnet contient la fiche du véhicule et l’historique daté des interventions (kilométrage, garage, coût, observations). Le propriétaire, les notes du véhicule, la carte grise et les pièces jointes ne sont jamais inclus.": "手册包含车辆信息和按日期排列的保养记录（里程、修理厂、费用、备注）。车主、车辆备注、行驶证和附件绝不会被包含。",
   "Inclure l’immatriculation et le numéro de série (VIN)": "包含车牌和车架号 (VIN)",
+  "Inclure les observations": "包含备注",
   "Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».": "在打印窗口中选择“另存为 PDF”。",
   "Générer le PDF": "生成 PDF",
   "Impression indisponible.": "无法打印。",

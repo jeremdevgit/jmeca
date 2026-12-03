@@ -563,6 +563,7 @@
   "Exporter le carnet d’entretien en PDF": "Esporta il libretto di manutenzione in PDF",
   "Le carnet contient la fiche du véhicule et l’historique daté des interventions (kilométrage, garage, coût, observations). Le propriétaire, les notes du véhicule, la carte grise et les pièces jointes ne sont jamais inclus.": "Il libretto contiene la scheda del veicolo e lo storico datato degli interventi (chilometraggio, officina, costo, osservazioni). Proprietario, note del veicolo, libretto di circolazione e allegati non sono mai inclusi.",
   "Inclure l’immatriculation et le numéro de série (VIN)": "Includi targa e numero di telaio (VIN)",
+  "Inclure les observations": "Includi le osservazioni",
   "Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».": "Nella finestra di stampa scegli «Salva come PDF».",
   "Générer le PDF": "Genera il PDF",
   "Impression indisponible.": "Stampa non disponibile.",

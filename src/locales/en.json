@@ -563,6 +563,7 @@
   "Exporter le carnet d’entretien en PDF": "Export the maintenance book as PDF",
   "Le carnet contient la fiche du véhicule et l’historique daté des interventions (kilométrage, garage, coût, observations). Le propriétaire, les notes du véhicule, la carte grise et les pièces jointes ne sont jamais inclus.": "The book contains the vehicle sheet and the dated service history (mileage, garage, cost, remarks). The owner, vehicle notes, registration document and attachments are never included.",
   "Inclure l’immatriculation et le numéro de série (VIN)": "Include the plate and the serial number (VIN)",
+  "Inclure les observations": "Include the notes",
   "Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».": "In the print window, choose “Save as PDF”.",
   "Générer le PDF": "Generate the PDF",
   "Impression indisponible.": "Printing is unavailable.",
