@@ -30,6 +30,7 @@ O JMeca é uma garagem e livro de manutenção para computador, feito com Tauri 
 - **Vários veículos**, pastas de clientes ou familiares, pesquisa na frota e troca rápida.
 - **Manutenção**: peças, intervalos personalizados por data ou quilometragem, lembretes próximos e em atraso, fila de manutenção da frota, relatório CSV por cliente.
 - **Livro de revisões digital** com faturas e fotos, documento único do veículo e notas técnicas.
+- **Exportação em PDF do livro de revisões** (ficha do veículo, histórico datado, custos), útil na revenda, sem dados pessoais desnecessários.
 - **Combustível e despesas**: consumo, orçamento e preços dos postos franceses a partir de dados abertos oficiais.
 - **Catálogo offline** de 53 596 versões de 1980 a 2026 (EPA, ADEME e arquivos de fabricantes), nove silhuetas 3D genéricas, um modelo Audi A3 8P personalizável e importação GLB.
 

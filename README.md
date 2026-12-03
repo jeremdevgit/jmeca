@@ -30,6 +30,7 @@ JMeca is a desktop garage and maintenance tracker built with Tauri 2, Rust and T
 - **Several vehicles**, client or household folders, fleet search and quick switching.
 - **Maintenance**: parts, custom intervals by date or mileage, upcoming and overdue reminders, fleet-wide queue, CSV report per client folder.
 - **Digital service log** with invoices and photos, registration document and technical notes.
+- **PDF export of the service log** (vehicle sheet, dated history, costs), handy when selling, without unnecessary personal data.
 - **Fuel and costs**: consumption, expenses, and French fuel station prices from official open data.
 - **Offline catalog** of 53,596 versions from 1980–2026 (EPA, ADEME and manufacturer archives), nine generic 3D silhouettes, a customizable Audi A3 8P model and GLB import.
 

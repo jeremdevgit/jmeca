@@ -30,6 +30,7 @@ JMeca es un garaje y registro de mantenimiento de escritorio hecho con Tauri 2, 
 - **Varios vehículos**, carpetas de clientes o familiares, búsqueda en la flota y cambio rápido.
 - **Mantenimiento**: piezas, intervalos personalizados por fecha o kilometraje, avisos próximos y vencidos, cola de mantenimiento de la flota, informe CSV por cliente.
 - **Libro de mantenimiento digital** con facturas y fotos, permiso de circulación y notas técnicas.
+- **Exportación en PDF del libro de mantenimiento** (ficha del vehículo, historial fechado, costes), útil para la reventa, sin datos personales innecesarios.
 - **Combustible y gastos**: consumo, presupuesto y precios de gasolineras francesas desde datos abiertos oficiales.
 - **Catálogo sin conexión** de 53 596 versiones de 1980 a 2026 (EPA, ADEME y archivos de fabricantes), nueve siluetas 3D genéricas, un modelo Audi A3 8P personalizable e importación GLB.
 

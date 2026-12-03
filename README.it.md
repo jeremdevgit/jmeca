@@ -30,6 +30,7 @@ JMeca è un garage e libretto di manutenzione per il desktop, realizzato con Tau
 - **Più veicoli**, cartelle di clienti o di famiglia, ricerca nel parco e cambio rapido.
 - **Manutenzione**: ricambi, scadenze personalizzate per data o chilometraggio, promemoria in arrivo e scaduti, coda di manutenzione del parco, report CSV per cliente.
 - **Libretto digitale** con fatture e foto, carta di circolazione e note tecniche.
+- **Esportazione in PDF del libretto di manutenzione** (scheda veicolo, storico datato, costi), utile per la rivendita, senza dati personali superflui.
 - **Carburante e spese**: consumi, budget e prezzi dei distributori francesi dai dati aperti ufficiali.
 - **Catalogo offline** di 53.596 versioni dal 1980 al 2026 (EPA, ADEME e archivi dei costruttori), nove sagome 3D generiche, un modello Audi A3 8P personalizzabile e importazione GLB.
 

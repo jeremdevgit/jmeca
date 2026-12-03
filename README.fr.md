@@ -30,6 +30,7 @@ JMeca est un garage et carnet d'entretien de bureau, construit avec Tauri 2, Rus
 - **Plusieurs véhicules**, dossiers clients ou familiaux, recherche dans le parc et changement rapide.
 - **Entretien** : pièces, échéances personnalisées par date ou kilométrage, rappels à venir et en retard, file d'entretien du parc, rapport CSV par dossier client.
 - **Carnet d'entretien numérique** avec factures et photos, carte grise et notes techniques.
+- **Export PDF du carnet d'entretien** (fiche véhicule, historique daté, coûts), utile à la revente, sans données personnelles inutiles.
 - **Carburant et dépenses** : consommation, budget, et prix des stations françaises issus des données ouvertes officielles.
 - **Catalogue hors ligne** de 53 596 versions de 1980 à 2026 (EPA, ADEME et archives constructeurs), neuf silhouettes 3D génériques, un modèle Audi A3 8P personnalisable et l'import GLB.
 

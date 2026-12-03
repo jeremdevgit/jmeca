@@ -1,1 +1,1 @@
-{"identifier":"main","description":"Fenêtre locale uniquement, aucune permission système générique.","windows":["main"],"permissions":["core:default"]}
+{"identifier":"main","description":"Fenêtre locale uniquement, aucune permission système générique.","windows":["main"],"permissions":["core:default","allow-load-vault","allow-save-vault","allow-export-vault","allow-import-vault","allow-export-attachment","allow-print-report","allow-search-stations"]}

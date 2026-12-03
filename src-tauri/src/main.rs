@@ -126,6 +126,14 @@ async fn import_vault() -> Result<Option<String>, String> {
     }
     Ok(None)
 }
+/// Opens the system print dialog ("Save as PDF") for the maintenance book.
+#[tauri::command]
+fn print_report(window: tauri::WebviewWindow) -> Result<(), String> {
+    window
+        .print()
+        .map_err(|_| "Impression indisponible.".to_string())
+}
+
 #[tauri::command]
 async fn export_attachment(name: String, data: String) -> Result<bool, String> {
     if data.len() > 14 * 1024 * 1024 {
@@ -213,6 +221,7 @@ fn main() {
             export_vault,
             import_vault,
             export_attachment,
+            print_report,
             search_stations
         ])
         .run(tauri::generate_context!())
