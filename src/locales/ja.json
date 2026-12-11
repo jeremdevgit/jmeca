@@ -733,5 +733,9 @@
   "Le moteur de l'assistant n'a pas démarré à temps.": "アシスタントのエンジンが時間内に起動しませんでした。",
   "L'assistant ne répond pas.": "アシスタントが応答しません。",
   "L'assistant a refusé la question (contexte trop long ?).": "アシスタントが質問を受け付けませんでした（コンテキストが長すぎる？）。",
-  "Plateforme non prise en charge par l'assistant.": "このプラットフォームはアシスタントに対応していません。"
+  "Plateforme non prise en charge par l'assistant.": "このプラットフォームはアシスタントに対応していません。",
+  "Guide d’appairage Bluetooth (ex. Ediag P02, clones ELM327)": "Bluetoothペアリングガイド（例：Ediag P02、ELM327互換品）",
+  "Windows : Paramètres > Bluetooth et appareils > Ajouter un appareil (code 1234 ou 0000). Puis, dans « Autres paramètres Bluetooth > Ports COM », repérez le port COM sortant et choisissez-le ici.": "Windows：設定 > Bluetoothとデバイス > デバイスの追加（コード 1234 または 0000）。次に「その他のBluetooth設定 > COMポート」で発信COMポートを確認し、ここで選択します。",
+  "macOS : Réglages Système > Bluetooth, connectez l’adaptateur (code 1234 ou 0000), puis choisissez ici le port /dev/cu.* portant son nom.": "macOS：システム設定 > Bluetooth でアダプターを接続し（コード 1234 または 0000）、ここでその名前の /dev/cu.* ポートを選択します。",
+  "Les ports marqués ★ ressemblent à un adaptateur OBD.": "★ 付きのポートはOBDアダプターのように見えます。"
 }

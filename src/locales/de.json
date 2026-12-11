@@ -733,5 +733,9 @@
   "Le moteur de l'assistant n'a pas démarré à temps.": "Die Assistenten-Engine wurde nicht rechtzeitig gestartet.",
   "L'assistant ne répond pas.": "Der Assistent antwortet nicht.",
   "L'assistant a refusé la question (contexte trop long ?).": "Der Assistent hat die Frage abgelehnt (Kontext zu lang?).",
-  "Plateforme non prise en charge par l'assistant.": "Plattform wird vom Assistenten nicht unterstützt."
+  "Plateforme non prise en charge par l'assistant.": "Plattform wird vom Assistenten nicht unterstützt.",
+  "Guide d’appairage Bluetooth (ex. Ediag P02, clones ELM327)": "Bluetooth-Kopplungsanleitung (z. B. Ediag P02, ELM327-Klone)",
+  "Windows : Paramètres > Bluetooth et appareils > Ajouter un appareil (code 1234 ou 0000). Puis, dans « Autres paramètres Bluetooth > Ports COM », repérez le port COM sortant et choisissez-le ici.": "Windows: Einstellungen > Bluetooth & Geräte > Gerät hinzufügen (Code 1234 oder 0000). Suchen Sie dann unter „Weitere Bluetooth-Einstellungen > COM-Anschlüsse“ den ausgehenden COM-Port und wählen Sie ihn hier aus.",
+  "macOS : Réglages Système > Bluetooth, connectez l’adaptateur (code 1234 ou 0000), puis choisissez ici le port /dev/cu.* portant son nom.": "macOS: Systemeinstellungen > Bluetooth, verbinden Sie den Adapter (Code 1234 oder 0000) und wählen Sie hier den /dev/cu.*-Port mit seinem Namen.",
+  "Les ports marqués ★ ressemblent à un adaptateur OBD.": "Mit ★ markierte Ports sehen nach einem OBD-Adapter aus."
 }

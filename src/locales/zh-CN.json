@@ -733,5 +733,9 @@
   "Le moteur de l'assistant n'a pas démarré à temps.": "助手引擎未能及时启动。",
   "L'assistant ne répond pas.": "助手没有响应。",
   "L'assistant a refusé la question (contexte trop long ?).": "助手拒绝了该问题（上下文过长？）。",
-  "Plateforme non prise en charge par l'assistant.": "助手不支持此平台。"
+  "Plateforme non prise en charge par l'assistant.": "助手不支持此平台。",
+  "Guide d’appairage Bluetooth (ex. Ediag P02, clones ELM327)": "蓝牙配对指南（如 Ediag P02、ELM327 兼容款）",
+  "Windows : Paramètres > Bluetooth et appareils > Ajouter un appareil (code 1234 ou 0000). Puis, dans « Autres paramètres Bluetooth > Ports COM », repérez le port COM sortant et choisissez-le ici.": "Windows：设置 > 蓝牙和设备 > 添加设备（配对码 1234 或 0000）。然后在“更多蓝牙设置 > COM 端口”中找到“传出”COM 端口，并在此选择。",
+  "macOS : Réglages Système > Bluetooth, connectez l’adaptateur (code 1234 ou 0000), puis choisissez ici le port /dev/cu.* portant son nom.": "macOS：系统设置 > 蓝牙，连接适配器（配对码 1234 或 0000），然后在此选择带有其名称的 /dev/cu.* 端口。",
+  "Les ports marqués ★ ressemblent à un adaptateur OBD.": "标有 ★ 的端口看起来像 OBD 适配器。"
 }

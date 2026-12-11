@@ -120,6 +120,7 @@ pub struct Elm<T: Transport> {
     timeout: Duration,
     /// Divides every wait (tests only; 1 in production).
     div: u32,
+    fallback_done: bool,
 }
 
 impl<T: Transport> Elm<T> {
@@ -132,6 +133,7 @@ impl<T: Transport> Elm<T> {
             protocol: String::new(),
             timeout: Duration::from_millis(2500),
             div: 1,
+            fallback_done: false,
         }
     }
     #[cfg(test)]
@@ -212,7 +214,7 @@ impl<T: Transport> Elm<T> {
         if !ok {
             return Err(last);
         }
-        for cmd in ["ATE0", "ATL0", "ATS0", "ATH1", "ATSP0"] {
+        for cmd in ["ATE0", "ATL0", "ATS0", "ATH1", "ATSTFF", "ATSP0"] {
             let mut done = false;
             for _ in 0..2 {
                 match self.command(cmd, Duration::from_millis(2000)) {
@@ -224,6 +226,8 @@ impl<T: Transport> Elm<T> {
                         // Clones that ignore a setting: tolerate, but retry once.
                     }
                     Err(ObdError::Timeout) => {}
+                    // Clones answering "?" to an optional setting (e.g. ATST) are tolerated.
+                    Err(ObdError::Adapter(_)) if cmd != "ATH1" => break,
                     Err(e) => return Err(e),
                 }
             }
@@ -255,6 +259,23 @@ impl<T: Transport> Elm<T> {
                 return Ok(vec![]);
             }
             if lines.iter().any(|l| l.contains("UNABLETOCONNECT")) {
+                // Old clones (v1.5) sometimes fail the automatic search: force CAN 11/500, then ISO 9141-2.
+                if self.protocol.is_empty() && !self.fallback_done {
+                    self.fallback_done = true;
+                    for p in ["ATSP6", "ATSP3"] {
+                        let _ = self.command(p, Duration::from_millis(2000));
+                        match self.command(cmd, Duration::from_secs(15) / self.div) {
+                            Ok(l) if !l.iter().any(|x| x.contains("UNABLETOCONNECT")) => {
+                                if self.protocol.is_empty() {
+                                    self.detect_protocol();
+                                }
+                                return Ok(parse_messages(&l, self.header_len, self.can));
+                            }
+                            _ => {}
+                        }
+                    }
+                    let _ = self.command("ATSP0", Duration::from_millis(2000));
+                }
                 return Err(ObdError::NoVehicle("UNABLE TO CONNECT".into()));
             }
             if let Some(e) = lines.iter().find(|l| ERRORS.contains(&l.as_str())) {
@@ -606,6 +627,9 @@ pub mod emulator {
         pub chunk: usize,
         pub sent: Vec<String>,
         pub dead: bool,
+        /// (protocol selected by ATSPx, command) -> answer, checked before `script`.
+        pub proto_script: HashMap<(String, String), String>,
+        pub proto: String,
     }
     impl Emu {
         pub fn new(pairs: &[(&str, &str)]) -> Self {
@@ -619,6 +643,8 @@ pub mod emulator {
                 chunk: 1000,
                 sent: vec![],
                 dead: false,
+                proto_script: HashMap::new(),
+                proto: "0".into(),
             }
         }
     }
@@ -629,9 +655,13 @@ pub mod emulator {
             if self.dead {
                 return Ok(());
             }
+            if let Some(p) = cmd.strip_prefix("ATSP") {
+                self.proto = p.to_string();
+            }
             let ans = self
-                .script
-                .get(&cmd)
+                .proto_script
+                .get(&(self.proto.clone(), cmd.clone()))
+                .or_else(|| self.script.get(&cmd))
                 .cloned()
                 .unwrap_or_else(|| "?\r\r>".to_string());
             let full = if self.echo {
@@ -831,6 +861,66 @@ mod tests {
             .with_timeout(Duration::from_millis(50))
             .with_speedup(100);
         assert!(e.init().is_err());
+    }
+    /// Cheap v1.5 clone: echoes everything, prints BUS INIT banners, fails the automatic search.
+    fn clone15(extra_proto: &[(&str, &str, &str)]) -> Elm<Emu> {
+        let mut p = base();
+        p.retain(|(k, _)| *k != "0101" && *k != "ATDPN");
+        p.extend_from_slice(&[
+            ("ATSTFF", "OK\r\r>"),
+            ("ATSP6", "OK\r\r>"),
+            ("ATSP3", "OK\r\r>"),
+            ("03", "NO DATA\r\r>"),
+            ("07", "NO DATA\r\r>"),
+            ("0A", "NO DATA\r\r>"),
+            ("0902", "NO DATA\r\r>"),
+        ]);
+        let mut emu = Emu::new(&p);
+        emu.echo = true;
+        emu.chunk = 5;
+        emu.proto_script.insert(
+            ("0".into(), "0101".into()),
+            "SEARCHING...\rBUS INIT: ...ERROR\rUNABLE TO CONNECT\r\r>".into(),
+        );
+        for (proto, cmd, ans) in extra_proto {
+            emu.proto_script
+                .insert((proto.to_string(), cmd.to_string()), ans.to_string());
+        }
+        Elm::new(emu)
+            .with_timeout(Duration::from_millis(200))
+            .with_speedup(50)
+    }
+    #[test]
+    fn clone_falls_back_to_can_11_500() {
+        let mut e = clone15(&[
+            ("6", "0101", "7E8 06 41 01 00 07 E5 00\r\r>"),
+            ("6", "ATDPN", "A6\r\r>"),
+            ("6", "03", "7E8 04 43 01 03 00\r\r>"),
+        ]);
+        e.init().unwrap();
+        let r = e.read_all().unwrap();
+        assert_eq!(r.protocol, "6");
+        assert_eq!(r.mil, Some(false));
+        assert_eq!(r.dtcs[0].code, "P0300");
+    }
+    #[test]
+    fn clone_falls_back_to_iso_9141() {
+        let mut e = clone15(&[
+            ("3", "0101", "BUS INIT: OK\r486B104101820700E5AA\r\r>"),
+            ("3", "ATDPN", "A3\r\r>"),
+            ("3", "03", "486B1043013300000000AA\r\r>"),
+        ]);
+        e.init().unwrap();
+        let r = e.read_all().unwrap();
+        assert_eq!(r.protocol, "3");
+        assert_eq!(r.mil, Some(true));
+        assert_eq!(r.dtcs[0].code, "P0133");
+    }
+    #[test]
+    fn clone_with_no_working_protocol_reports_no_vehicle() {
+        let mut e = clone15(&[]);
+        e.init().unwrap();
+        assert!(matches!(e.read_all(), Err(ObdError::NoVehicle(_))));
     }
     #[test]
     fn non_elm_device_is_rejected() {

@@ -733,5 +733,9 @@
   "Le moteur de l'assistant n'a pas démarré à temps.": "El motor del asistente no se inició a tiempo.",
   "L'assistant ne répond pas.": "El asistente no responde.",
   "L'assistant a refusé la question (contexte trop long ?).": "El asistente rechazó la pregunta (¿contexto demasiado largo?).",
-  "Plateforme non prise en charge par l'assistant.": "Plataforma no compatible con el asistente."
+  "Plateforme non prise en charge par l'assistant.": "Plataforma no compatible con el asistente.",
+  "Guide d’appairage Bluetooth (ex. Ediag P02, clones ELM327)": "Guía de emparejamiento Bluetooth (p. ej. Ediag P02, clones ELM327)",
+  "Windows : Paramètres > Bluetooth et appareils > Ajouter un appareil (code 1234 ou 0000). Puis, dans « Autres paramètres Bluetooth > Ports COM », repérez le port COM sortant et choisissez-le ici.": "Windows: Configuración > Bluetooth y dispositivos > Agregar dispositivo (código 1234 o 0000). Después, en «Más opciones de Bluetooth > Puertos COM», localiza el puerto COM saliente y elígelo aquí.",
+  "macOS : Réglages Système > Bluetooth, connectez l’adaptateur (code 1234 ou 0000), puis choisissez ici le port /dev/cu.* portant son nom.": "macOS: Ajustes del Sistema > Bluetooth, conecta el adaptador (código 1234 o 0000) y elige aquí el puerto /dev/cu.* con su nombre.",
+  "Les ports marqués ★ ressemblent à un adaptateur OBD.": "Los puertos marcados con ★ parecen un adaptador OBD."
 }

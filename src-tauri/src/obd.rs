@@ -339,29 +339,55 @@ fn run(conn: Conn, op: Op) -> Result<Out, String> {
     }
 }
 
+/// Ports that look like an OBD adapter (paired Bluetooth SPP appears as COMx / /dev/cu.<name>).
+pub fn is_preferred(name: &str, product: &str, bluetooth: bool) -> bool {
+    let hay = format!("{name} {product}").to_lowercase();
+    bluetooth
+        || [
+            "obd", "elm", "p02", "ediag", "vgate", "veepeak", "konnwei", "bafx", "icar",
+        ]
+        .iter()
+        .any(|k| hay.contains(k))
+}
 #[tauri::command]
 pub async fn obd_list_serial() -> Result<Vec<PortInfo>, String> {
     let ports = serialport::available_ports().map_err(|e| e.to_string())?;
-    Ok(ports
+    let mut out: Vec<(bool, PortInfo)> = ports
         .into_iter()
         // macOS lists each device twice (cu.* / tty.*): keep the callout device only.
         .filter(|p| !p.port_name.contains("/tty.") || cfg!(not(target_os = "macos")))
         .map(|p| {
-            let label = match &p.port_type {
-                serialport::SerialPortType::UsbPort(u) => format!(
-                    "{} (USB {})",
-                    p.port_name,
-                    u.product.clone().unwrap_or_default()
-                ),
-                serialport::SerialPortType::BluetoothPort => format!("{} (Bluetooth)", p.port_name),
-                _ => p.port_name.clone(),
+            let (product, bt) = match &p.port_type {
+                serialport::SerialPortType::UsbPort(u) => {
+                    (u.product.clone().unwrap_or_default(), false)
+                }
+                serialport::SerialPortType::BluetoothPort => (String::new(), true),
+                _ => (String::new(), false),
             };
-            PortInfo {
-                port: p.port_name,
-                label,
-            }
+            let pref = is_preferred(&p.port_name, &product, bt);
+            let kind = if bt {
+                " (Bluetooth)".to_string()
+            } else if product.is_empty() {
+                String::new()
+            } else {
+                format!(" (USB {product})")
+            };
+            (
+                pref,
+                PortInfo {
+                    label: format!(
+                        "{}{}{}",
+                        if pref { "\u{2605} " } else { "" },
+                        p.port_name,
+                        kind
+                    ),
+                    port: p.port_name,
+                },
+            )
         })
-        .collect())
+        .collect();
+    out.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.port.cmp(&b.1.port)));
+    Ok(out.into_iter().map(|x| x.1).collect())
 }
 #[tauri::command]
 pub async fn obd_scan_ble(seconds: Option<u64>) -> Result<Vec<BleInfo>, String> {
@@ -394,6 +420,14 @@ pub async fn obd_clear(busy: State<'_, ObdBusy>, conn: Conn) -> Result<(), Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn adapter_like_ports_are_highlighted() {
+        assert!(is_preferred("/dev/cu.OBDII", "", false));
+        assert!(is_preferred("/dev/cu.Ediag-P02", "", false));
+        assert!(is_preferred("COM7", "", true));
+        assert!(!is_preferred("/dev/cu.Bluetooth-Incoming-Port", "", false));
+        assert!(!is_preferred("COM1", "", false));
+    }
     #[test]
     fn only_local_addresses() {
         assert!(parse_local_addr("192.168.0.10", 35000).is_ok());
