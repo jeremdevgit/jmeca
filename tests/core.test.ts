@@ -37,7 +37,7 @@ test('historic catalogue spans 1980–2026 and Audi 8P body and engine families'
 });
 
 test('fleet report sorts urgent work and prevents CSV formula execution',()=>{
- const v=demoVault();v.vehicles[0].registration='=HYPERLINK("https://bad.example")';
+ const v=demoVault();v.vehicles[0].registration='=HYPERLINK("https://bad.example")';v.parts[0].lastDate='2025-09-01';
  const queue=fleetQueue(v,v.vehicles,'2026-11-09');assert.ok(queue.length>0);assert.equal(queue[0].due.status,'overdue');
  const csv=fleetCsv(v,v.vehicles,'2026-11-09');assert.ok(csv.includes("'=HYPERLINK"));assert.ok(csv.includes('Vidange & filtre à huile'));
 });

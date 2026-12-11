@@ -1,6 +1,6 @@
 [package]
 name = "jmeca"
-version = "0.3.0"
+version = "0.3.1"
 description = "Garage personnel et carnet d'entretien chiffré"
 authors = ["jeremdevgit"]
 edition = "2021"
