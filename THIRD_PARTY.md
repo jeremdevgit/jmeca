@@ -34,7 +34,7 @@
 
 ## Diagnostic OBD
 
-- **OBDex** (https://github.com/foerbsnavi/OBDex), données CC0-1.0 (fichier `LICENSE-DATA` du dépôt : dédicace au domaine public). Sous-ensemble compact de `generic.min.json` (9 533 codes génériques SAE J2012 : titre, description, causes, symptômes, coût indicatif ; anglais et allemand) dans `public/obdex.json`, généré par `scripts/build-obdex.py` à partir du commit `9ba1ffa` (SHA-256 du fichier source dans la sortie du script). Les textes sont tronqués à environ 360 caractères. Aucune attribution n'est exigée par la CC0 ; elle est donnée par courtoisie. Le code d'OBDex (MIT) n'est pas utilisé.
+- **OBDex** (https://github.com/foerbsnavi/OBDex), données CC0-1.0 (fichier `LICENSE-DATA` du dépôt : dédicace au domaine public). Sous-ensemble compact de `generic.min.json` (9 533 codes génériques SAE J2012 : titre, description, causes, symptômes, coût indicatif ; anglais et allemand) dans `public/obdex.json.gz` (gzip, 2,4 Mo), généré par `scripts/build-obdex.py` à partir du commit `9ba1ffa` (SHA-256 du fichier source dans la sortie du script). Les textes sont tronqués à environ 240 caractères, 3 causes et 2 symptômes au plus. Aucune attribution n'est exigée par la CC0 ; elle est donnée par courtoisie. Le code d'OBDex (MIT) n'est pas utilisé.
 - Protocole ELM327 : implémentation propre à partir de la documentation publique ELM Electronics (ELM327 datasheet) et de la norme OBD-II (SAE J1979 / ISO 15765-4). JMeca n'est affilié à aucun fabricant d'adaptateur.
 - Crates Rust : `serialport` (MPL-2.0), `btleplug` (MIT ou Apache-2.0 / BSD-3-Clause selon les fichiers), `sha2`, `flate2`, `tar`, `zip`, `fs4`.
 

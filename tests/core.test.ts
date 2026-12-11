@@ -104,3 +104,15 @@ test('AI context: vehicle, codes, history, language, truncation, no owner data',
  const big=demoVault('2026-11-09');for(let i=0;i<30;i++)big.diagnostics.push({...rd('d'+i,'2026-10-01T10:'+String(i).padStart(2,'0'),Array.from({length:20},(_,k)=>'P'+String(1000+i*20+k))),vehicleId:'demo-car'});
  assert.ok(buildMessages({vault:big,vehicle:big.vehicles[0],codes:[],obdex:new Map(),language:'xx'})[1].content.length<26000);
 });
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {toTable} from '../src/obdex';
+test('embedded OBDex is compact (<= 3 MiB) and P0420 reads correctly',()=>{
+ const raw=readFileSync(new URL('../public/obdex.json.gz',import.meta.url));
+ assert.ok(raw.length<=3*1024*1024,`size ${raw.length}`);
+ const t=toTable(JSON.parse(gunzipSync(raw).toString('utf8')));
+ assert.ok(t.size>9000);
+ const en=infoFromRow(t.get('P0420')!,'en'),de=infoFromRow(t.get('P0420')!,'de');
+ assert.equal(en.title,'Catalyst System Efficiency Below Threshold Bank 1');assert.match(de.title,/Katalysator/);
+ assert.ok(en.description.length>20&&en.causes.length>0&&en.mil);
+});
