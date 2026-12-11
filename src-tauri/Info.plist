@@ -3,6 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>JMeca utilise le Bluetooth uniquement pour lire le diagnostic de votre véhicule via un adaptateur OBD que vous choisissez.</string>
+	<string>JMeca utilise le Bluetooth uniquement pour lire le diagnostic de votre véhicule via un adaptateur OBD que vous choisissez. / JMeca uses Bluetooth only to read your vehicle's diagnostics through an OBD adapter that you choose.</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>fr</string><string>en</string><string>es</string><string>de</string><string>it</string><string>pt</string><string>zh-Hans</string><string>ja</string>
+	</array>
 </dict>
 </plist>

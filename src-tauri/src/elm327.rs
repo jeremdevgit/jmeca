@@ -151,7 +151,19 @@ impl<T: Transport> Elm<T> {
     /// several chunks, a prompt arriving alone, and adapters that keep echoing.
     pub fn command(&mut self, cmd: &str, timeout: Duration) -> Result<Vec<String>, ObdError> {
         // Drain stale bytes (late answers of a previous command).
-        while !self.t.read_chunk(Duration::from_millis(1))?.is_empty() {}
+        // Bounded: a port that never stops talking is not an ELM327.
+        let purge_end = Instant::now() + Duration::from_millis(200) / self.div;
+        let mut purged = 0usize;
+        loop {
+            let c = self.t.read_chunk(Duration::from_millis(1))?;
+            if c.is_empty() {
+                break;
+            }
+            purged += c.len();
+            if purged > 4096 || Instant::now() > purge_end {
+                return Err(ObdError::NotElm);
+            }
+        }
         self.t.write_all(format!("{cmd}\r").as_bytes())?;
         let deadline = Instant::now() + timeout / self.div;
         let mut buf: Vec<u8> = Vec::new();
@@ -252,7 +264,8 @@ impl<T: Transport> Elm<T> {
             };
             let lines = match self.command(cmd, timeout) {
                 Ok(l) => l,
-                Err(ObdError::Timeout) if attempt < 3 => continue,
+                // Never resend a state-changing command (mode 04) after a timeout.
+                Err(ObdError::Timeout) if attempt < 3 && cmd != "04" => continue,
                 Err(e) => return Err(e),
             };
             if lines.iter().any(|l| l == "NODATA") {
@@ -280,6 +293,7 @@ impl<T: Transport> Elm<T> {
             }
             if let Some(e) = lines.iter().find(|l| ERRORS.contains(&l.as_str())) {
                 if attempt < 3
+                    && cmd != "04"
                     && matches!(
                         e.as_str(),
                         "BUSBUSY"
@@ -383,7 +397,7 @@ impl<T: Transport> Elm<T> {
 
     pub fn freeze_frame(&mut self) -> Result<Vec<FreezeItem>, ObdError> {
         let mut out = Vec::new();
-        let first = self.request("0202").unwrap_or_default();
+        let first = self.request("020200").unwrap_or_default();
         if let Some(m) = first
             .iter()
             .find(|m| m.data.starts_with(&[0x42, 0x02]) && m.data.len() >= 5)
@@ -779,7 +793,7 @@ mod tests {
             ("07", "7E8 04 47 01 03 00\r\r>"),
             ("0A", "NO DATA\r\r>"),
             ("0902", "7E8 10 14 49 02 01 56 46 31\r7E8 21 41 42 43 44 45 46 47\r7E8 22 31 32 33 34 35 36 37\r\r>"),
-            ("0202", "7E8 05 42 02 00 01 33\r\r>"),
+            ("020200", "7E8 05 42 02 00 01 33\r\r>"),
             ("020400", "7E8 04 42 04 00 80\r\r>"),
             ("020500", "7E8 04 42 05 00 7B\r\r>"),
             ("020C00", "7E8 05 42 0C 00 1A F8\r\r>"),
@@ -921,6 +935,33 @@ mod tests {
         let mut e = clone15(&[]);
         e.init().unwrap();
         assert!(matches!(e.read_all(), Err(ObdError::NoVehicle(_))));
+    }
+    /// A port that never stops emitting (not an adapter): init must give up quickly.
+    struct Chatty;
+    impl Transport for Chatty {
+        fn write_all(&mut self, _d: &[u8]) -> Result<(), ObdError> {
+            Ok(())
+        }
+        fn read_chunk(&mut self, _t: Duration) -> Result<Vec<u8>, ObdError> {
+            Ok(vec![b'x'; 64])
+        }
+    }
+    #[test]
+    fn endless_stream_is_not_an_elm() {
+        let t0 = Instant::now();
+        let mut e = Elm::new(Chatty);
+        assert_eq!(e.init(), Err(ObdError::NotElm));
+        assert!(t0.elapsed() < Duration::from_secs(3));
+    }
+    #[test]
+    fn clear_is_sent_only_once_even_on_timeout() {
+        let mut e = elm(&[("04", "")]);
+        e.init().unwrap();
+        e.request("0101").unwrap();
+        e.t.queue.clear();
+        e.t.script.insert("04".into(), String::new());
+        assert!(e.clear().is_err());
+        assert_eq!(e.t.sent.iter().filter(|c| *c == "04").count(), 1);
     }
     #[test]
     fn non_elm_device_is_rejected() {

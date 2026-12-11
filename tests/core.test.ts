@@ -116,3 +116,13 @@ test('embedded OBDex is compact (<= 3 MiB) and P0420 reads correctly',()=>{
  assert.equal(en.title,'Catalyst System Efficiency Below Threshold Bank 1');assert.match(de.title,/Katalysator/);
  assert.ok(en.description.length>20&&en.causes.length>0&&en.mil);
 });
+import {setLanguage,t} from '../src/i18n';
+test('templated Rust error messages are translated, nested parts included',()=>{
+ (globalThis as any).document={documentElement:{}};(globalThis as any).localStorage={setItem(){},getItem(){return null;}};
+ setLanguage('en');
+ assert.equal(t('Le serveur a refusé le téléchargement (404 Not Found).'),'The server refused the download (404 Not Found).');
+ assert.equal(t("mode 0A : Erreur de l'adaptateur : commande 0A non comprise."),'mode 0A: Adapter error: command 0A not understood.');
+ assert.equal(t('Espace disque insuffisant : 3000 Mo nécessaires, 100 Mo libres.'),'Not enough disk space: 3000 MB needed, 100 MB free.');
+ setLanguage('ja');assert.match(t('Réseau indisponible.'),/ネットワーク/);
+ setLanguage('fr');
+});

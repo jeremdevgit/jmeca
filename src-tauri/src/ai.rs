@@ -76,6 +76,8 @@ pub struct AiState {
     server: Mutex<Option<(u16, String)>>,
     cancel: AtomicBool,
     installing: AtomicBool,
+    /// Serialises engine start-up so two questions never kill each other's server.
+    start: tokio::sync::Mutex<()>,
 }
 impl AiState {
     pub fn stop(&self) {
@@ -367,7 +369,7 @@ pub async fn ai_install(
     st.cancel.store(false, Ordering::SeqCst);
     let result = async {
         let dir = ai_dir(&app)?;
-        let have = fs::metadata(dir.join("model.gguf.part"))
+        let have = fs::metadata(dir.join("model.gguf").with_extension("part"))
             .map(|m| m.len())
             .unwrap_or(0);
         enough_space(&dir, (MODEL_SIZE.saturating_sub(have)) + eng.size * 3)?;
@@ -423,6 +425,58 @@ pub fn ai_remove(app: tauri::AppHandle, st: State<AiState>) -> Result<(), String
     Ok(())
 }
 
+/// If JMeca crashes or is killed, the engine must not survive it (orphan holding 3+ GB of memory).
+#[cfg(windows)]
+fn tie_to_app_lifetime(child: &Child) {
+    use std::os::windows::io::AsRawHandle;
+    use std::sync::OnceLock;
+    use windows_sys::Win32::System::JobObjects::*;
+    static JOB: OnceLock<usize> = OnceLock::new();
+    let job = *JOB.get_or_init(|| unsafe {
+        let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if h.is_null() {
+            return 0;
+        }
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(
+            h,
+            JobObjectExtendedLimitInformation,
+            &info as *const _ as *const core::ffi::c_void,
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+        // The handle stays open until the process dies; Windows then closes it and kills the job.
+        h as usize
+    });
+    if job != 0 {
+        unsafe {
+            AssignProcessToJobObject(
+                job as *mut core::ffi::c_void,
+                child.as_raw_handle() as *mut core::ffi::c_void,
+            );
+        }
+    }
+}
+/// Unix: a tiny watchdog shell kills the engine as soon as this process is gone.
+#[cfg(unix)]
+fn tie_to_app_lifetime(child: &Child) {
+    spawn_watchdog(std::process::id(), child.id());
+}
+#[cfg(unix)]
+pub fn spawn_watchdog(parent: u32, child: u32) {
+    let _ = Command::new("sh")
+        .args([
+            "-c",
+            r#"while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done; kill -0 "$1" 2>/dev/null || kill "$2" 2>/dev/null"#,
+            "sh",
+            &parent.to_string(),
+            &child.to_string(),
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+}
 fn free_port() -> Result<u16, String> {
     let l = std::net::TcpListener::bind("127.0.0.1:0").map_err(|_| "Aucun port libre.")?;
     Ok(l.local_addr().map_err(|_| "Aucun port libre.")?.port())
@@ -434,7 +488,8 @@ pub fn random_key() -> String {
         uuid::Uuid::new_v4().simple()
     )
 }
-pub fn server_args(model: &Path, port: u16, key: &str) -> Vec<String> {
+/// The API key is passed through the LLAMA_API_KEY environment variable (not visible in the process list).
+pub fn server_args(model: &Path, port: u16) -> Vec<String> {
     [
         "-m",
         &model.to_string_lossy(),
@@ -442,18 +497,18 @@ pub fn server_args(model: &Path, port: u16, key: &str) -> Vec<String> {
         "127.0.0.1",
         "--port",
         &port.to_string(),
-        "--api-key",
-        key,
         "-c",
         "8192",
         "--no-webui",
         "--jinja",
+        "--no-slots",
     ]
     .iter()
     .map(|s| s.to_string())
     .collect()
 }
 async fn ensure_running(app: &tauri::AppHandle, st: &AiState) -> Result<(u16, String), String> {
+    let _start = st.start.lock().await;
     if let Some(s) = st.server.lock().map_err(|_| "Assistant occupé.")?.clone() {
         let alive = st
             .child
@@ -475,7 +530,8 @@ async fn ensure_running(app: &tauri::AppHandle, st: &AiState) -> Result<(u16, St
     }
     let (port, key) = (free_port()?, random_key());
     let mut cmd = Command::new(server_bin(&dir));
-    cmd.args(server_args(&dir.join("model.gguf"), port, &key))
+    cmd.env("LLAMA_API_KEY", &key)
+        .args(server_args(&dir.join("model.gguf"), port))
         .current_dir(dir.join("engine"))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -488,6 +544,7 @@ async fn ensure_running(app: &tauri::AppHandle, st: &AiState) -> Result<(u16, St
     let child = cmd
         .spawn()
         .map_err(|_| "Impossible de lancer le moteur de l'assistant.")?;
+    tie_to_app_lifetime(&child);
     *st.child.lock().map_err(|_| "Assistant occupé.")? = Some(child);
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(3))
@@ -812,15 +869,27 @@ mod tests {
         }])
         .is_ok());
     }
+    #[cfg(unix)]
+    #[test]
+    fn watchdog_kills_engine_when_parent_dies() {
+        let mut parent = Command::new("sleep").arg("2").spawn().unwrap();
+        let mut engine = Command::new("sleep").arg("60").spawn().unwrap();
+        spawn_watchdog(parent.id(), engine.id());
+        parent.wait().unwrap();
+        let end = std::time::Instant::now() + Duration::from_secs(10);
+        while engine.try_wait().unwrap().is_none() {
+            assert!(std::time::Instant::now() < end, "engine still alive");
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
     #[test]
     fn server_is_local_and_keyed() {
-        let a = server_args(Path::new("/m.gguf"), 5555, "K");
+        let a = server_args(Path::new("/m.gguf"), 5555);
         let s = a.join(" ");
         assert!(
-            s.contains("--host 127.0.0.1")
-                && s.contains("--api-key K")
-                && s.contains("--port 5555")
+            s.contains("--host 127.0.0.1") && s.contains("--port 5555") && s.contains("--no-slots")
         );
+        assert!(!s.contains("api-key"), "the key travels by environment");
         assert_ne!(random_key(), random_key());
         assert!(random_key().len() >= 64);
     }

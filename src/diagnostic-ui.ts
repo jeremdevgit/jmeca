@@ -67,7 +67,7 @@ export function createDiagnostic(c:Ctx){
   if(k==='ble'){const id=String(d.get('bleid'));if(!id)throw Error('Choisissez un adaptateur Bluetooth.');return {conn:{kind:'ble',id},label:'Bluetooth LE'};}
   const port=String(d.get('port'));if(!port)throw Error('Choisissez un port série.');return {conn:{kind:'serial',port},label:'Série'};
  }
- const toDiagnostic=(v:Vehicle,r:Reading,km:number,label:string):Diagnostic=>({id:uid(),vehicleId:v.id,at:nowStamp(),km,adapter:`${r.adapter.replace(/[^\x20-\x7e]/g,'').slice(0,60)||'ELM327'} · ${label}`,source:'obd',codes:r.dtcs.slice(0,300),mil:r.mil===null?'unknown':r.mil?'on':'off',freeze:r.freeze.slice(0,60),vin:r.vin.slice(0,40),notes:r.notes.join(' ; ').slice(0,2000)});
+ const toDiagnostic=(v:Vehicle,r:Reading,km:number,label:string):Diagnostic=>({id:uid(),vehicleId:v.id,at:nowStamp(),km,adapter:`${r.adapter.replace(/[^\x20-\x7e]/g,'').slice(0,60)||'ELM327'} · ${label}`,source:'obd',codes:r.dtcs.slice(0,300),mil:r.mil===null?'unknown':r.mil?'on':'off',freeze:r.freeze.slice(0,60),vin:r.vin.slice(0,40),notes:r.notes.map(n=>t(n)).join(' ; ').slice(0,2000)});
 
  function readDialog(){
   const v=c.vehicle();if(!v)return;
@@ -104,14 +104,26 @@ export function createDiagnostic(c:Ctx){
   const v=c.vehicle();if(!v)return;
   const el=c.dialog('Effacer les codes (mode 04)',`<div class="notice warn full" role="alert">${esc('L’effacement supprime les codes mémorisés, éteint le voyant et efface les données figées. Les moniteurs d’émissions sont remis à zéro (contrôle technique impossible avant plusieurs trajets). Le défaut réapparaîtra s’il n’est pas réparé.')}</div><p class="full hint">${esc('Un relevé complet sera d’abord enregistré dans l’historique.')}</p>${c.field('Kilométrage actuel','km',v.odometer,'number','min="0" max="9999999" required')}${connectionFields()}<label class="checkbox full"><input name="ack1" type="checkbox" required>${esc('J’ai compris que les données figées seront perdues.')}</label>`,async d=>{
    const {conn,label}=connFrom(d);const km=Number(d.get('km'));
-   c.dialog('Dernière confirmation',`<p class="full">${esc('Effacer définitivement les codes du véhicule maintenant ? Cette action est journalisée et irréversible.')}</p><label class="checkbox full"><input name="ack2" type="checkbox" required>${esc('Je confirme l’effacement définitif des codes.')}</label>`,async()=>{
+   // Once the operation starts it cannot be cancelled from the UI: the close buttons are disabled
+   // and an abandon flag is checked right before the destructive command.
+   let busy=false;
+   const last=c.dialog('Dernière confirmation',`<p class="full">${esc('Effacer définitivement les codes du véhicule maintenant ? Cette action est journalisée et irréversible.')}</p><label class="checkbox full"><input name="ack2" type="checkbox" required>${esc('Je confirme l’effacement définitif des codes.')}</label>`,async()=>{
+    busy=true;
+    last.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b=>{b.disabled=true;});
+    const abandoned=()=>!last.isConnected;
+    try{
+    if(abandoned())throw Error('Effacement annulé.');
     const r=await c.invoke<Reading>('obd_read',{conn});
     const saved=toDiagnostic(v,r,km,label);
     await c.mutate(s=>{s.diagnostics.push(saved);});
+    if(abandoned())throw Error('Effacement annulé.');
     await c.invoke('obd_clear',{conn});
     await c.mutate(s=>{s.clears.push({id:uid(),vehicleId:v.id,at:nowStamp(),km,adapter:saved.adapter,codes:[...new Set(saved.codes.map(x=>x.code))]});});
     c.toast('Codes effacés et journalisés.');
+    }finally{busy=false;last.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b=>{b.disabled=false;});}
    },'Effacer');
+   last.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+   last.addEventListener('click',e=>{if(busy&&e.target===last)e.stopImmediatePropagation();},true);
   },'Continuer');
   bindConnection(el);
  }

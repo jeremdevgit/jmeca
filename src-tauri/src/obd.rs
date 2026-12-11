@@ -95,16 +95,16 @@ impl Transport for TcpTransport {
     }
 }
 
-/// Wi-Fi adapters live on the local network: refuse anything that is not a private, link-local or loopback address.
+/// Wi-Fi adapters live on the local network: refuse anything that is not a private or link-local address (loopback is refused too).
 pub fn parse_local_addr(host: &str, port: u16) -> Result<SocketAddr, String> {
     let ip: IpAddr = host
         .trim()
         .parse()
         .map_err(|_| "Adresse IP invalide (ex. 192.168.0.10).".to_string())?;
     let local = match ip {
-        IpAddr::V4(v) => v.is_private() || v.is_loopback() || v.is_link_local(),
+        IpAddr::V4(v) => v.is_private() || v.is_link_local() || (cfg!(test) && v.is_loopback()),
         IpAddr::V6(v) => {
-            v.is_loopback()
+            (cfg!(test) && v.is_loopback())
                 || (v.segments()[0] & 0xffc0) == 0xfe80
                 || (v.segments()[0] & 0xfe00) == 0xfc00
         }
@@ -140,24 +140,44 @@ mod ble {
     fn err<E: std::fmt::Display>(e: E) -> ObdError {
         ObdError::Io(format!("Bluetooth : {e}"))
     }
+    /// One adapter shared by scan and connect: btleplug only lists peripherals discovered by THIS adapter object.
+    static ADAPTER: tokio::sync::Mutex<Option<btleplug::platform::Adapter>> =
+        tokio::sync::Mutex::const_new(None);
     async fn adapter() -> Result<btleplug::platform::Adapter, ObdError> {
-        let m = Manager::new().await.map_err(err)?;
-        m.adapters()
-            .await
-            .map_err(err)?
+        let mut g = ADAPTER.lock().await;
+        if let Some(a) = g.as_ref() {
+            return Ok(a.clone());
+        }
+        let m = within(10, Manager::new()).await?;
+        let a = within(10, m.adapters())
+            .await?
             .into_iter()
             .next()
-            .ok_or_else(|| ObdError::Io("aucun adaptateur Bluetooth".into()))
+            .ok_or_else(|| ObdError::Io("aucun adaptateur Bluetooth".into()))?;
+        *g = Some(a.clone());
+        Ok(a)
+    }
+    /// Every Bluetooth await is bounded: a stuck stack must not freeze the app nor keep the busy flag.
+    async fn within<T, E: std::fmt::Display>(
+        secs: u64,
+        f: impl std::future::Future<Output = Result<T, E>>,
+    ) -> Result<T, ObdError> {
+        match tokio::time::timeout(Duration::from_secs(secs), f).await {
+            Ok(r) => r.map_err(err),
+            Err(_) => Err(ObdError::Timeout),
+        }
     }
     pub fn scan(seconds: u64) -> Result<Vec<BleInfo>, ObdError> {
         block_on(async {
             let a = adapter().await?;
-            a.start_scan(ScanFilter::default()).await.map_err(err)?;
-            tokio_sleep(Duration::from_secs(seconds.clamp(2, 15))).await;
+            within(10, a.start_scan(ScanFilter::default())).await?;
+            tokio::time::sleep(Duration::from_secs(seconds.clamp(2, 15))).await;
             let _ = a.stop_scan().await;
             let mut out = vec![];
-            for p in a.peripherals().await.map_err(err)? {
-                if let Ok(Some(props)) = p.properties().await {
+            for p in within(10, a.peripherals()).await? {
+                if let Ok(Ok(Some(props))) =
+                    tokio::time::timeout(Duration::from_secs(3), p.properties()).await
+                {
                     let name = props.local_name.unwrap_or_default();
                     let known = props.services.iter().any(|s| known_services().contains(s));
                     if known || !name.is_empty() {
@@ -176,11 +196,6 @@ mod ble {
             Ok(out)
         })
     }
-    async fn tokio_sleep(d: Duration) {
-        tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d))
-            .await
-            .ok();
-    }
     pub struct BleTransport {
         p: Peripheral,
         write: Characteristic,
@@ -190,19 +205,27 @@ mod ble {
     pub fn connect(id: &str) -> Result<BleTransport, ObdError> {
         block_on(async {
             let a = adapter().await?;
-            let p = a
-                .peripherals()
-                .await
-                .map_err(err)?
-                .into_iter()
-                .find(|p| p.id().to_string() == id)
-                .ok_or_else(|| {
-                    ObdError::Io("appareil Bluetooth introuvable (relancez la recherche)".into())
-                })?;
-            if !p.is_connected().await.unwrap_or(false) {
-                p.connect().await.map_err(err)?;
+            let find = |list: Vec<Peripheral>| list.into_iter().find(|p| p.id().to_string() == id);
+            let mut found = find(within(10, a.peripherals()).await?);
+            if found.is_none() {
+                // Not seen by the shared adapter yet (e.g. app restarted): short scan until the id shows up.
+                within(10, a.start_scan(ScanFilter::default())).await?;
+                for _ in 0..16 {
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    found = find(within(10, a.peripherals()).await?);
+                    if found.is_some() {
+                        break;
+                    }
+                }
+                let _ = a.stop_scan().await;
             }
-            p.discover_services().await.map_err(err)?;
+            let p = found.ok_or_else(|| {
+                ObdError::Io("appareil Bluetooth introuvable (relancez la recherche)".into())
+            })?;
+            if !p.is_connected().await.unwrap_or(false) {
+                within(15, p.connect()).await?;
+            }
+            within(15, p.discover_services()).await?;
             let known = known_services();
             let mut notify = None;
             let mut write = None;
@@ -232,8 +255,8 @@ mod ble {
                     "services ELM327 (FFF0/FFE0/18F0) introuvables sur cet appareil".into(),
                 ));
             };
-            p.subscribe(&n).await.map_err(err)?;
-            let mut stream = p.notifications().await.map_err(err)?;
+            within(10, p.subscribe(&n)).await?;
+            let mut stream = within(10, p.notifications()).await?;
             let (tx, rx) = mpsc::channel();
             let task = tauri::async_runtime::spawn(async move {
                 while let Some(v) = stream.next().await {
@@ -262,7 +285,7 @@ mod ble {
                 WriteType::WithResponse
             };
             for c in data.chunks(20) {
-                block_on(self.p.write(&self.write, c, kind)).map_err(err)?;
+                block_on(within(5, self.p.write(&self.write, c, kind)))?;
             }
             Ok(())
         }
@@ -277,15 +300,9 @@ mod ble {
     impl Drop for BleTransport {
         fn drop(&mut self) {
             self.task.abort();
-            let _ = block_on(self.p.disconnect());
+            let _ = block_on(within(3, self.p.disconnect()));
         }
     }
-}
-
-fn open_and_init<T: Transport>(t: T) -> Result<Elm<T>, ObdError> {
-    let mut e = Elm::new(t);
-    e.init()?;
-    Ok(e)
 }
 
 enum Op {
@@ -296,12 +313,16 @@ enum Out {
     Read(Box<Reading>),
     Cleared,
 }
-fn run_op<T: Transport>(t: T, op: &Op) -> Result<Out, ObdError> {
-    let mut e = open_and_init(t)?;
+fn exec<T: Transport>(mut e: Elm<T>, op: &Op) -> Result<Out, ObdError> {
     match op {
         Op::Read => e.read_all().map(|r| Out::Read(Box::new(r))),
         Op::Clear => e.clear().map(|_| Out::Cleared),
     }
+}
+fn run_op<T: Transport>(t: T, op: &Op) -> Result<Out, ObdError> {
+    let mut e = Elm::new(t);
+    e.init()?;
+    exec(e, op)
 }
 fn run(conn: Conn, op: Op) -> Result<Out, String> {
     match conn {
@@ -316,9 +337,12 @@ fn run(conn: Conn, op: Op) -> Result<Out, String> {
                     .timeout(Duration::from_millis(500))
                     .open()
                     .map_err(|e| format!("Ouverture du port impossible : {e}"))?;
-                match run_op(SerialTransport(sp), &op) {
+                let mut e = Elm::new(SerialTransport(sp));
+                // Only a failed init means "wrong baud rate": errors during read/clear are reported as they are.
+                match e.init() {
+                    Ok(()) => return exec(e, &op).map_err(|e| e.to_string()),
                     Err(ObdError::NotElm) | Err(ObdError::Timeout) => last = ObdError::NotElm,
-                    other => return other.map_err(|e| e.to_string()),
+                    Err(other) => return Err(other.to_string()),
                 }
             }
             Err(last.to_string())
