@@ -206,8 +206,26 @@ async fn search_stations(
     let results: Vec<Value> = data["results"].as_array().ok_or("Réponse officielle invalide.")?.iter().map(|s|json!({"id":s["id"],"address":s["adresse"],"city":s["ville"],"postcode":s["cp"],"price":s[format!("{fuel}_prix")],"updated":s[format!("{fuel}_maj")],"outage":s[format!("{fuel}_rupture_debut")],"location":s["geom"],"services":s["services_service"]})).collect();
     Ok(json!({"results":results,"total":data["total_count"]}))
 }
+/// How this installation can update itself: "auto" (Windows installer, macOS app, AppImage) or
+/// "manual" (any other Linux install, e.g. the .deb, which Tauri cannot replace in place).
+fn install_kind(os: &str, appimage: bool) -> &'static str {
+    if os == "linux" && !appimage {
+        "manual"
+    } else {
+        "auto"
+    }
+}
+#[tauri::command]
+fn update_install_kind() -> &'static str {
+    install_kind(std::env::consts::OS, std::env::var_os("APPIMAGE").is_some())
+}
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(tauri_plugin_process::init());
+    #[cfg(desktop)]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init());
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.show();
@@ -222,7 +240,8 @@ fn main() {
             import_vault,
             export_attachment,
             print_report,
-            search_stations
+            search_stations,
+            update_install_kind
         ])
         .run(tauri::generate_context!())
         .expect("Impossible de démarrer JMeca");
@@ -230,6 +249,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn deb_is_manual_appimage_and_others_are_auto() {
+        assert_eq!(install_kind("linux", false), "manual");
+        assert_eq!(install_kind("linux", true), "auto");
+        assert_eq!(install_kind("windows", false), "auto");
+        assert_eq!(install_kind("macos", false), "auto");
+    }
     fn envelope() -> String {
         json!({"format":"jmeca-v1","iterations":600000,"cipher":"AES-256-GCM","salt":STANDARD.encode([0u8;16]),"iv":STANDARD.encode([1u8;12]),"data":STANDARD.encode([2u8;32])}).to_string()
     }

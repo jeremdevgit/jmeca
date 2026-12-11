@@ -585,5 +585,20 @@
   "Aperçu du justificatif": "Vista previa del justificante",
   "L’aperçu des PDF n’est pas disponible dans l’application : exportez le fichier pour l’ouvrir.": "La vista previa de PDF no está disponible en la aplicación: exporte el archivo para abrirlo.",
   "Supprimer ce justificatif ?": "¿Eliminar este justificante?",
-  "Le justificatif sera supprimé de cette intervention.": "El justificante se eliminará de esta intervención."
+  "Le justificatif sera supprimé de cette intervention.": "El justificante se eliminará de esta intervención.",
+  "Mises à jour": "Actualizaciones",
+  "Version {v} disponible": "Versión {v} disponible",
+  "Installer": "Instalar",
+  "Plus tard": "Más tarde",
+  "Page de téléchargement": "Página de descarga",
+  "Téléchargement… {p} %": "Descargando… {p} %",
+  "Téléchargement…": "Descargando…",
+  "Installation : l’application va redémarrer.": "Instalando: la aplicación se reiniciará.",
+  "La mise à jour a échoué. Réessayez plus tard.": "La actualización falló. Inténtalo más tarde.",
+  "Rechercher les mises à jour automatiquement": "Buscar actualizaciones automáticamente",
+  "Rechercher maintenant": "Buscar ahora",
+  "Recherche de mises à jour…": "Buscando…",
+  "JMeca est à jour.": "JMeca está actualizado.",
+  "Impossible de vérifier les mises à jour (connexion ?).": "No se pudo buscar actualizaciones (¿conexión?).",
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Única conexión: GitHub. No se envían datos personales."
 }
