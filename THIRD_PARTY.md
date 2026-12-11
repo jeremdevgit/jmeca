@@ -32,6 +32,19 @@
 - Licence Ouverte. Données interrogées à la demande, non embarquées. Ne suppose pas une mise à jour parfaite ni une disponibilité garantie.
 - Aucune API publique documentée d’Essence&Co n’a été identifiée lors de la recherche. JMeca n’est pas affilié à Essence&Co et ne reproduit pas son interface ni ses données privées.
 
+## Diagnostic OBD
+
+- **OBDex** (https://github.com/foerbsnavi/OBDex), données CC0-1.0 (fichier `LICENSE-DATA` du dépôt : dédicace au domaine public). Sous-ensemble compact de `generic.min.json` (9 533 codes génériques SAE J2012 : titre, description, causes, symptômes, coût indicatif ; anglais et allemand) dans `public/obdex.json`, généré par `scripts/build-obdex.py` à partir du commit `9ba1ffa` (SHA-256 du fichier source dans la sortie du script). Les textes sont tronqués à environ 360 caractères. Aucune attribution n'est exigée par la CC0 ; elle est donnée par courtoisie. Le code d'OBDex (MIT) n'est pas utilisé.
+- Protocole ELM327 : implémentation propre à partir de la documentation publique ELM Electronics (ELM327 datasheet) et de la norme OBD-II (SAE J1979 / ISO 15765-4). JMeca n'est affilié à aucun fabricant d'adaptateur.
+- Crates Rust : `serialport` (MPL-2.0), `btleplug` (MIT ou Apache-2.0 / BSD-3-Clause selon les fichiers), `sha2`, `flate2`, `tar`, `zip`, `fs4`.
+
+## Assistant IA (téléchargement optionnel, non inclus dans l'installateur)
+
+- Modèle : `khazarai/Qwen3.5-4B-Car-Diagnostics` (affinage de Qwen3.5-4B, Apache-2.0), quantification GGUF Q4_K_M par mradermacher : https://huggingface.co/mradermacher/Qwen3.5-4B-Car-Diagnostics-GGUF (commit `bb4eab691eb54530d05457755803fd0153adbe06`, 2 783 448 128 octets, SHA-256 `7e8b7b283d6855ad537ed52dfef8a624102f802131a0c36e4105d66e117bfc31`). Téléchargé seulement à la demande de l'utilisateur ; vérifié par empreinte.
+- Moteur : `llama-server` de llama.cpp (MIT), https://github.com/ggml-org/llama.cpp, version `b13132` (binaires officiels de la release, empreintes SHA-256 dans `src-tauri/src/ai.rs`). Cette version contient l'architecture `qwen35` (`LLM_ARCH_QWEN35` dans `src/llama-arch.cpp`).
+- Le moteur écoute uniquement sur 127.0.0.1, port aléatoire, avec une clé d'API aléatoire ; il est arrêté à la fermeture de l'application.
+- Réponses générées automatiquement : aide indicative, elle ne remplace pas un professionnel.
+
 ## Recherche de fonctionnalités
 
 Fonctions retenues après consultation des éditeurs (8 novembre 2026) :

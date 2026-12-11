@@ -87,3 +87,20 @@ test('vin comparison and code extraction',()=>{
  assert.equal(vinStatus('vf3 abc','VF3ABC'),'match');assert.equal(vinStatus('VF3ABD','VF3ABC'),'mismatch');assert.equal(vinStatus('','x'),'none');assert.equal(vinStatus('VF3','' ),'unknown');
  assert.deepEqual(extractCodes('p0301, P0301 et u0100 B1234 X1234'),['P0301','U0100','B1234']);
 });
+import {buildMessages} from '../src/ai';
+import {infoFromRow,type ObdexRow} from '../src/obdex';
+const row:ObdexRow=['P0420',['Catalyst efficiency low','Katalysator Wirkungsgrad'],['Checks the catalyst.','Prüft den Kat.'],['Aged · Leak','Alt · Leck'],['MIL on · Test failed','MKL an · AU nicht bestanden'],[80,1800],3];
+test('obdex rows: en/de native, other languages fall back to English',()=>{
+ assert.equal(infoFromRow(row,'de').title,'Katalysator Wirkungsgrad');assert.equal(infoFromRow(row,'fr').title,'Catalyst efficiency low');
+ assert.equal(infoFromRow(row,'fr').localized,false);assert.deepEqual(infoFromRow(row,'en').causes,['Aged','Leak']);assert.ok(infoFromRow(row,'en').mil&&infoFromRow(row,'en').emissions&&!infoFromRow(row,'en').limp);
+});
+test('AI context: vehicle, codes, history, language, truncation, no owner data',()=>{
+ const v=demoVault('2026-11-09');v.vehicles[0].owner='Jeanne Secrète';v.vehicles[0].vin='VF3ABC';
+ v.diagnostics=[{...rd('1','2026-10-01T10:00',['P0420']),vehicleId:'demo-car',vin:'VF3XYZ',freeze:[{name:'Régime',value:'800'}]}];
+ const m=buildMessages({vault:v,vehicle:v.vehicles[0],codes:['P0420','P9999'],obdex:new Map([['P0420',row]]),language:'ja',question:'Pourquoi ?'});
+ assert.equal(m.length,2);assert.match(m[0].content,/Answer in Japanese/);
+ const u=m[1].content;assert.match(u,/Peugeot 308/);assert.match(u,/P0420: Catalyst efficiency low/);assert.match(u,/P9999: no reference data/);assert.match(u,/Remplacement du filtre habitacle/);assert.match(u,/P0420: 2026-10-01/);assert.match(u,/Régime=800/);assert.match(u,/VIN read from the car differs/);assert.match(u,/Question: Pourquoi \?/);
+ assert.ok(!u.includes('Jeanne'));assert.ok(!u.includes('VF3ABC'));
+ const big=demoVault('2026-11-09');for(let i=0;i<30;i++)big.diagnostics.push({...rd('d'+i,'2026-10-01T10:'+String(i).padStart(2,'0'),Array.from({length:20},(_,k)=>'P'+String(1000+i*20+k))),vehicleId:'demo-car'});
+ assert.ok(buildMessages({vault:big,vehicle:big.vehicles[0],codes:[],obdex:new Map(),language:'xx'})[1].content.length<26000);
+});

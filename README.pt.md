@@ -33,6 +33,8 @@ O JMeca é uma garagem e livro de manutenção para computador, feito com Tauri 
 - **Exportação em PDF do livro de revisões** (ficha do veículo, histórico datado, custos), útil na revenda, sem dados pessoais desnecessários.
 - **Combustível e despesas**: consumo, orçamento e preços dos postos franceses a partir de dados abertos oficiais.
 - **Catálogo offline** de 53 596 versões de 1980 a 2026 (EPA, ADEME e arquivos de fabricantes), nove silhuetas 3D genéricas, um modelo Audi A3 8P personalizável e importação GLB.
+- **Diagnóstico OBD**: leitura de códigos de avaria (modos 03, 07, 0A), luz do motor, dados congelados e VIN com um adaptador ELM327 ou compatível (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones) por USB/Bluetooth série, Wi-Fi ou Bluetooth Low Energy; histórico e cronologia por veículo, entrada manual, importação CSV, eliminação registada após dupla confirmação; detalhe offline de 9 533 códigos (base OBDex, CC0).
+- **Assistente de IA local (opcional)**: explica os códigos a partir do veículo e dos seus históricos, inteiramente no seu computador. O modelo e o motor (≈ 2,8 GB) só são transferidos se o pedir e são verificados com SHA-256.
 
 <p><img src="captures/en/03-fleet-folders.png" alt="Pastas de clientes e frota" width="49%"> <img src="captures/en/04-parts-reminders.png" alt="Peças e lembretes" width="49%"></p>
 <p><img src="captures/en/05-service-log.png" alt="Livro de revisões" width="49%"> <img src="captures/en/06-fuel-consumption.png" alt="Consumo de combustível" width="49%"></p>
@@ -45,6 +47,7 @@ O JMeca é uma garagem e livro de manutenção para computador, feito com Tauri 
 - Bloqueio automático por inatividade, **cópias de segurança encriptadas** e restauro.
 - CSV e anexos exportados saem do cofre sem encriptação, após confirmação. Cópias antigas podem ainda conter dados apagados ou uma palavra-passe antiga.
 - Intervalos, referências de peças, medidas de pneus e lâmpadas devem ser confirmados no manual do veículo: os catálogos não são bases certificadas.
+- Sem telemetria. Ligações: dados abertos de preços de combustíveis (ao procurar postos) e, apenas se instalar o assistente de IA, Hugging Face e GitHub para transferir o modelo e o motor. As leituras OBD e as perguntas ao assistente nunca saem do computador.
 
 ## Instalar
 

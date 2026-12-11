@@ -33,6 +33,8 @@ JMeca 是一款桌面车库与保养记录应用，基于 Tauri 2、Rust 和 Typ
 - **保养手册导出为 PDF**（车辆信息、按日期的记录、费用），方便转售，不含多余的个人信息。
 - **油耗与费用**：油耗、开支，以及来自法国官方开放数据的加油站油价。
 - **离线车型库**：1980–2026 年共 53,596 个版本（EPA、ADEME 和厂商资料），九种通用 3D 车型轮廓、可定制的 Audi A3 8P 模型，并支持导入 GLB。
+- **OBD 诊断**：使用 ELM327 或兼容适配器（OBDLink、Vgate、Veepeak、Konnwei、BAFX 及兼容款），通过 USB/串口蓝牙、Wi-Fi 或低功耗蓝牙读取故障码（模式 03、07、0A）、故障灯、冻结帧数据和 VIN；按车辆查看历史与时间线，支持手动录入、CSV 导入、双重确认后的可追溯清除；离线查看 9 533 个故障码详情（OBDex 数据库，CC0）。
+- **本地 AI 助手（可选）**：结合车辆及其历史记录解释故障码，完全在您的电脑上运行。模型和引擎（约 2.8 GB）仅在您要求时下载，并经 SHA-256 校验。
 
 <p><img src="captures/en/03-fleet-folders.png" alt="客户档案与车队" width="49%"> <img src="captures/en/04-parts-reminders.png" alt="零件与提醒" width="49%"></p>
 <p><img src="captures/en/05-service-log.png" alt="保养手册" width="49%"> <img src="captures/en/06-fuel-consumption.png" alt="油耗" width="49%"></p>
@@ -45,6 +47,7 @@ JMeca 是一款桌面车库与保养记录应用，基于 Tauri 2、Rust 和 Typ
 - 闲置自动锁定，**加密备份**与恢复。
 - 导出的 CSV 和附件经确认后以明文离开保险库。旧备份可能仍包含已删除的数据或旧密码。
 - 保养周期、零件编号、轮胎尺寸和灯泡型号请以车辆手册为准：车型库不是经过认证的数据库。
+- 无遥测。联网仅限：公开的燃油价格数据（搜索加油站时），以及仅在安装 AI 助手时访问 Hugging Face 和 GitHub 以下载模型与引擎。OBD 读数和向助手提出的问题绝不会离开电脑。
 
 ## 安装
 
