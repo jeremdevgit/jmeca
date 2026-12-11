@@ -21,9 +21,14 @@ tauri-plugin-single-instance = "2"
 serialport = "4.10.1"
 btleplug = "0.13.5"
 futures = "0.3.34"
-uuid = "1.29.3"
+uuid = { version = "1.29.3", features = ["v4"] }
 sha2 = "0.11.3"
 hex = "0.4.3"
+flate2 = "1.1.11"
+tar = "0.4.46"
+fs4 = "1.1.1"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+tokio = { version = "1.54.1", features = ["time"] }
 
 [profile.release]
 strip = true
@@ -31,3 +36,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 opt-level = "s"
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["time", "macros", "rt"] }
