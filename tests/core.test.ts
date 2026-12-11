@@ -72,7 +72,7 @@ const rd=(id:string,at:string,codes:string[]):Diagnostic=>({id,vehicleId:'c',at,
 test('timeline: appearance, disappearance, recurrence',()=>{
  const t=codeTimeline([rd('3','2026-03-01T10:00',['P0301']),rd('1','2026-01-01T10:00',['P0301','P0420']),rd('2','2026-02-01T10:00',['P0420'])],[{id:'x',vehicleId:'c',at:'2026-02-15T10:00',km:1,adapter:'',codes:['P0420']}]);
  const a=t.find(x=>x.code==='P0301')!,b=t.find(x=>x.code==='P0420')!;
- assert.equal(a.episodes,1);assert.ok(a.present);assert.equal(a.firstSeen,'2026-01-01T10:00');
+ assert.equal(a.episodes,2);assert.equal(a.recurrences,1);assert.ok(a.present);assert.equal(a.firstSeen,'2026-01-01T10:00');
  assert.ok(!b.present);assert.equal(b.clearedAt,'2026-02-15T10:00');
  const r=codeTimeline([rd('1','2026-01-01T10:00',['P0171']),rd('2','2026-02-01T10:00',[]),rd('3','2026-03-01T10:00',['P0171'])])[0];
  assert.equal(r.recurrences,1);assert.equal(r.episodes,2);
