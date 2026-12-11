@@ -585,5 +585,20 @@
   "Aperçu du justificatif": "Receipt preview",
   "L’aperçu des PDF n’est pas disponible dans l’application : exportez le fichier pour l’ouvrir.": "PDF preview is not available in the app: export the file to open it.",
   "Supprimer ce justificatif ?": "Delete this receipt?",
-  "Le justificatif sera supprimé de cette intervention.": "The receipt will be removed from this service entry."
+  "Le justificatif sera supprimé de cette intervention.": "The receipt will be removed from this service entry.",
+  "Mises à jour": "Updates",
+  "Version {v} disponible": "Version {v} available",
+  "Installer": "Install",
+  "Plus tard": "Later",
+  "Page de téléchargement": "Download page",
+  "Téléchargement… {p} %": "Downloading… {p}%",
+  "Téléchargement…": "Downloading…",
+  "Installation : l’application va redémarrer.": "Installing: the app will restart.",
+  "La mise à jour a échoué. Réessayez plus tard.": "The update failed. Try again later.",
+  "Rechercher les mises à jour automatiquement": "Check for updates automatically",
+  "Rechercher maintenant": "Check now",
+  "Recherche en cours…": "Checking…",
+  "JMeca est à jour.": "JMeca is up to date.",
+  "Impossible de vérifier les mises à jour (connexion ?).": "Could not check for updates (connection?).",
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Only connection: GitHub. No personal data is sent."
 }

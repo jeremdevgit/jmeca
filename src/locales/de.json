@@ -585,5 +585,20 @@
   "Aperçu du justificatif": "Vorschau des Belegs",
   "L’aperçu des PDF n’est pas disponible dans l’application : exportez le fichier pour l’ouvrir.": "Die PDF-Vorschau ist in der App nicht verfügbar: Exportieren Sie die Datei, um sie zu öffnen.",
   "Supprimer ce justificatif ?": "Diesen Beleg löschen?",
-  "Le justificatif sera supprimé de cette intervention.": "Der Beleg wird aus dieser Wartung entfernt."
+  "Le justificatif sera supprimé de cette intervention.": "Der Beleg wird aus dieser Wartung entfernt.",
+  "Mises à jour": "Updates",
+  "Version {v} disponible": "Version {v} verfügbar",
+  "Installer": "Installieren",
+  "Plus tard": "Später",
+  "Page de téléchargement": "Download-Seite",
+  "Téléchargement… {p} %": "Wird heruntergeladen… {p} %",
+  "Téléchargement…": "Wird heruntergeladen…",
+  "Installation : l’application va redémarrer.": "Installation läuft: Die App startet neu.",
+  "La mise à jour a échoué. Réessayez plus tard.": "Das Update ist fehlgeschlagen. Versuchen Sie es später erneut.",
+  "Rechercher les mises à jour automatiquement": "Automatisch nach Updates suchen",
+  "Rechercher maintenant": "Jetzt suchen",
+  "Recherche en cours…": "Suche läuft…",
+  "JMeca est à jour.": "JMeca ist auf dem neuesten Stand.",
+  "Impossible de vérifier les mises à jour (connexion ?).": "Updates konnten nicht geprüft werden (Verbindung?).",
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Einzige Verbindung: GitHub. Es werden keine persönlichen Daten gesendet."
 }

@@ -8,6 +8,7 @@ fn main() {
             "export_attachment",
             "print_report",
             "search_stations",
+            "update_install_kind",
         ]),
     ))
     .expect("échec de la configuration Tauri");

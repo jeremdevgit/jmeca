@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   security:
+    if: github.event_name != 'release' || github.event.release.tag_name != 'canal-maj'
     name: Dependency security
     runs-on: ubuntu-24.04
     steps:
@@ -25,6 +28,7 @@ jobs:
       - run: cargo install cargo-audit --locked
       - run: cargo audit --file src-tauri/Cargo.lock
   desktop:
+    if: github.event_name != 'release' || github.event.release.tag_name != 'canal-maj'
     name: ${{ matrix.artifact }} build and tests
     needs: security
     strategy:
@@ -38,7 +42,7 @@ jobs:
             bundle: nsis
             artifact: windows
           - os: ubuntu-24.04
-            bundle: deb
+            bundle: deb,appimage
             artifact: linux
     runs-on: ${{ matrix.os }}
     steps:
@@ -64,16 +68,23 @@ jobs:
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Build Windows or Linux installer
         if: runner.os != 'macOS'
-        run: npm run desktop:build -- --bundles ${{ matrix.bundle }}
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.json --bundles ${{ matrix.bundle }}
       - name: Install Intel Rust target for universal macOS build
         if: runner.os == 'macOS'
         run: rustup target add x86_64-apple-darwin
       - name: Build universal macOS application
         if: runner.os == 'macOS'
-        run: npm run desktop:build -- --target universal-apple-darwin --bundles app
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.json --target universal-apple-darwin --bundles app
       - name: Package macOS installers
         if: runner.os == 'macOS'
         run: zsh scripts/package_macos.sh
+      - name: Archive the app for automatic updates
+        if: runner.os == 'macOS'
+        run: |
+          # Signed later, in the publication job, which alone holds the signing key.
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          app=src-tauri/target/universal-apple-darwin/release/bundle/macos/JMeca.app
+          tar -czf "dist/installers/JMeca_${version}_universal.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
       - name: Checksum Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
@@ -101,4 +112,75 @@ jobs:
         if: runner.os == 'Linux'
         with:
           name: JMeca-${{ matrix.artifact }}
-          path: src-tauri/target/release/bundle/deb/*
+          path: |
+            src-tauri/target/release/bundle/deb/*
+            src-tauri/target/release/bundle/appimage/*.AppImage
+  publication:
+    name: Sign and publish update files
+    # Only for a published release; this is the only job that holds the signing key and write access.
+    if: github.event_name == 'release' && github.event.release.tag_name != 'canal-maj'
+    needs: desktop
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: JMeca-*
+          merge-multiple: true
+          path: dist
+      - name: Check the release tag matches the app version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          case "$RELEASE_TAG" in
+            "v$version"|"v$version"-*) ;;
+            *) echo "::error::Release tag $RELEASE_TAG does not match the app version $version"; exit 1 ;;
+          esac
+      - name: Sign the update files
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
+            echo "::error::Secrets UPDATE_SIGNING_KEY and UPDATE_SIGNING_KEY_PASSWORD are required to publish a release (update signing)."
+            exit 1
+          fi
+          for f in dist/*_x64-setup.exe dist/*.app.tar.gz dist/*_amd64.AppImage; do
+            test -f "$f"
+            npx tauri signer sign "$f"
+          done
+      - name: Build latest.json and checksums
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NOTES: ${{ github.event.release.body }}
+        run: |
+          printf '%s' "$RELEASE_NOTES" > notes.txt
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          node scripts/make-latest-json.mjs --dir dist --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --version "$version" --notes-file notes.txt --out dist/latest.json
+          rm -f dist/SHA256SUMS-*.txt
+          (cd dist && sha256sum *.exe *.dmg *.pkg *.deb *.AppImage *.app.tar.gz > SHA256SUMS.txt)
+          ls -la dist
+      - name: Attach files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" dist/*
+      - name: Update the permanent pre-release channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Pre-release apps read latest.json from the permanent "canal-maj" pre-release (never "latest").
+          gh release view canal-maj --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create canal-maj --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "Canal de mise à jour / Update channel" \
+            --notes "Fichier latest.json lu par l'application pour la mise à jour automatique. Ne pas supprimer. / latest.json read by the app for automatic updates. Do not delete."
+          gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- canal-maj dist/latest.json

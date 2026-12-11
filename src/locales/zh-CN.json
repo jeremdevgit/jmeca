@@ -585,5 +585,20 @@
   "Aperçu du justificatif": "凭证预览",
   "L’aperçu des PDF n’est pas disponible dans l’application : exportez le fichier pour l’ouvrir.": "应用内无法预览 PDF：请导出文件后打开。",
   "Supprimer ce justificatif ?": "删除此凭证？",
-  "Le justificatif sera supprimé de cette intervention.": "该凭证将从此保养记录中移除。"
+  "Le justificatif sera supprimé de cette intervention.": "该凭证将从此保养记录中移除。",
+  "Mises à jour": "更新",
+  "Version {v} disponible": "新版本 {v} 可用",
+  "Installer": "安装",
+  "Plus tard": "稍后",
+  "Page de téléchargement": "下载页面",
+  "Téléchargement… {p} %": "正在下载… {p}%",
+  "Téléchargement…": "正在下载…",
+  "Installation : l’application va redémarrer.": "正在安装：应用将重新启动。",
+  "La mise à jour a échoué. Réessayez plus tard.": "更新失败，请稍后重试。",
+  "Rechercher les mises à jour automatiquement": "自动检查更新",
+  "Rechercher maintenant": "立即检查",
+  "Recherche en cours…": "正在检查…",
+  "JMeca est à jour.": "JMeca 已是最新版本。",
+  "Impossible de vérifier les mises à jour (connexion ?).": "无法检查更新（网络连接？）。",
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "仅连接 GitHub，不发送任何个人数据。"
 }

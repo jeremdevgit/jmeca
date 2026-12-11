@@ -1,0 +1,21 @@
+{
+  "identifier": "updater",
+  "description": "Mises à jour : vérification, installation signée, redémarrage, et ouverture de la page des versions du projet uniquement.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-update-install-kind",
+    "updater:allow-check",
+    "updater:allow-download-and-install",
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://github.com/jeremdevgit/jmeca/releases*"
+        }
+      ]
+    }
+  ]
+}
