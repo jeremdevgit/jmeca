@@ -159,11 +159,11 @@ jobs:
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if gh release download canal-maj --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir previous 2>/dev/null; then
             previous=$(node -p "require('./previous/latest.json').version")
-            node -e '
-              const [a, b] = process.argv.slice(1).map(v => v.split("-")[0].split(".").map(Number));
+            NEW_VERSION="$version" OLD_VERSION="$previous" node -e '
+              const [a, b] = [process.env.NEW_VERSION, process.env.OLD_VERSION].map(v => v.split("-")[0].split(".").map(Number));
               const newer = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-              if (!(newer > 0)) { console.error(`::error::App version ${process.argv[1]} is not greater than the previously published ${process.argv[2]}: raise it in tauri.conf.json, package.json and Cargo.toml.`); process.exit(1); }
-            ' "$version" "$previous"
+              if (!(newer > 0)) { console.error(`::error::App version ${process.env.NEW_VERSION} is not greater than the previously published ${process.env.OLD_VERSION}: raise it in tauri.conf.json, package.json and Cargo.toml.`); process.exit(1); }
+            '
           fi
       - name: Sign the update files
         env:
