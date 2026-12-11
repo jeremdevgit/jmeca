@@ -597,7 +597,7 @@
   "La mise à jour a échoué. Réessayez plus tard.": "La actualización falló. Inténtalo más tarde.",
   "Rechercher les mises à jour automatiquement": "Buscar actualizaciones automáticamente",
   "Rechercher maintenant": "Buscar ahora",
-  "Recherche en cours…": "Buscando…",
+  "Recherche de mises à jour…": "Buscando…",
   "JMeca est à jour.": "JMeca está actualizado.",
   "Impossible de vérifier les mises à jour (connexion ?).": "No se pudo buscar actualizaciones (¿conexión?).",
   "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Única conexión: GitHub. No se envían datos personales."

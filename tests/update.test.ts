@@ -44,7 +44,7 @@ test('download progress accumulates and handles an unknown size',()=>{
   assert.equal(progressPercent(applyProgress({total:0,done:0},{event:'Started',data:{}})),null);
 });
 test('update strings are translated in the 7 locales',()=>{
-  const keys=['Mises à jour','Version {v} disponible','Installer','Plus tard','Page de téléchargement','Téléchargement… {p} %','Téléchargement…','Installation : l’application va redémarrer.','La mise à jour a échoué. Réessayez plus tard.','Rechercher les mises à jour automatiquement','Rechercher maintenant','Recherche en cours…','JMeca est à jour.','Impossible de vérifier les mises à jour (connexion ?).','Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.'];
+  const keys=['Mises à jour','Version {v} disponible','Installer','Plus tard','Page de téléchargement','Téléchargement… {p} %','Téléchargement…','Installation : l’application va redémarrer.','La mise à jour a échoué. Réessayez plus tard.','Rechercher les mises à jour automatiquement','Rechercher maintenant','Recherche de mises à jour…','JMeca est à jour.','Impossible de vérifier les mises à jour (connexion ?).','Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.'];
   for(const l of ['en','es','de','it','pt','zh-CN','ja']){
     const d=JSON.parse(readFileSync(resolve(import.meta.dirname,`../src/locales/${l}.json`),'utf8'));
     for(const k of keys)assert.ok(d[k]&&d[k]!==k,`${l}: ${k}`);

@@ -95,7 +95,7 @@ function renderSettings(): void {
   const status = document.querySelector('#update-status');
   if (status) status.textContent = result === 'none' ? t('JMeca est à jour.') : result === 'error' ? t('Impossible de vérifier les mises à jour (connexion ?).') : '';
   const btn = document.querySelector<HTMLButtonElement>('#update-check');
-  if (btn) { btn.disabled = phase === 'checking'; btn.textContent = t(phase === 'checking' ? 'Recherche en cours…' : 'Rechercher maintenant'); }
+  if (btn) { btn.disabled = phase === 'checking'; btn.textContent = t(phase === 'checking' ? 'Recherche de mises à jour…' : 'Rechercher maintenant'); }
 }
 
 function renderAll(): void { renderBanner(); renderSettings(); }

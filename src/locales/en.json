@@ -597,7 +597,7 @@
   "La mise à jour a échoué. Réessayez plus tard.": "The update failed. Try again later.",
   "Rechercher les mises à jour automatiquement": "Check for updates automatically",
   "Rechercher maintenant": "Check now",
-  "Recherche en cours…": "Checking…",
+  "Recherche de mises à jour…": "Checking…",
   "JMeca est à jour.": "JMeca is up to date.",
   "Impossible de vérifier les mises à jour (connexion ?).": "Could not check for updates (connection?).",
   "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Only connection: GitHub. No personal data is sent."
