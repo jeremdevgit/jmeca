@@ -41,6 +41,10 @@ JMeca è un garage e libretto di manutenzione per il desktop, realizzato con Tau
 
 *Screenshot dimostrativi con veicoli fittizi e prezzi illustrativi. [Tutti gli screenshot](captures/).*
 
+## Adattatori OBD
+
+Va bene qualsiasi adattatore compatibile **ELM327** (OBDLink, Vgate, Veepeak, Konnwei, BAFX, cloni). L'**Ediag P02**, venduto come clone ELM327 (chip PIC18F25K80), dovrebbe funzionare così com'è — non testato per mancanza di hardware. L'**Ediag Elite** (Kingbolen) usa una propria app e un protocollo non documentato: non è pilotato direttamente, ma le sue letture si possono aggiungere con l'**importazione CSV** o l'inserimento manuale.
+
 ## I tuoi dati
 
 - La cassaforte e gli allegati sono cifrati con **AES-256-GCM**; la chiave deriva dalla tua password (PBKDF2-SHA-256, 600.000 iterazioni). La password non viene mai salvata.

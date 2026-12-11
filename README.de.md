@@ -41,6 +41,10 @@ JMeca ist eine Desktop-Garage mit Wartungsheft, gebaut mit Tauri 2, Rust und Typ
 
 *Demo-Screenshots mit fiktiven Fahrzeugen und Beispielpreisen. [Alle Screenshots](captures/).*
 
+## OBD-Adapter
+
+Jeder **ELM327**-kompatible Adapter funktioniert (OBDLink, Vgate, Veepeak, Konnwei, BAFX, Klone). Der **Ediag P02**, als ELM327-Klon (Chip PIC18F25K80) verkauft, sollte unverändert funktionieren – mangels Hardware ungetestet. Der **Ediag Elite** (Kingbolen) nutzt eine eigene App und ein undokumentiertes Protokoll: Er wird nicht direkt angesteuert, seine Auslesungen lassen sich aber per **CSV-Import** oder manuell erfassen.
+
 ## Deine Daten
 
 - Tresor und Anhänge sind mit **AES-256-GCM** verschlüsselt; der Schlüssel wird aus deinem Passwort abgeleitet (PBKDF2-SHA-256, 600.000 Iterationen). Das Passwort wird nie gespeichert.

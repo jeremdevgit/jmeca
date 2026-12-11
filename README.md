@@ -41,6 +41,10 @@ JMeca is a desktop garage and maintenance tracker built with Tauri 2, Rust and T
 
 *Demo screenshots with fictional vehicles and illustrative prices. [All screenshots](captures/).*
 
+## OBD adapters
+
+Any **ELM327**-compatible adapter works (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones). The **Ediag P02**, sold as an ELM327 clone (PIC18F25K80 chip), should work as is — untested for lack of hardware. The **Ediag Elite** (Kingbolen) relies on its own app and an undocumented protocol: it is not driven directly, but its readings can be added through **CSV import** or manual entry.
+
 ## Your data
 
 - The vault and attachments are encrypted with **AES-256-GCM**; the key is derived from your password (PBKDF2-SHA-256, 600,000 iterations). The password is never stored.
