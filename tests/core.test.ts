@@ -37,7 +37,7 @@ test('historic catalogue spans 1980–2026 and Audi 8P body and engine families'
 });
 
 test('fleet report sorts urgent work and prevents CSV formula execution',()=>{
- const v=demoVault();v.vehicles[0].registration='=HYPERLINK("https://bad.example")';v.parts[0].lastDate='2025-09-01';
+ const v=demoVault('2026-11-09');v.vehicles[0].registration='=HYPERLINK("https://bad.example")';
  const queue=fleetQueue(v,v.vehicles,'2026-11-09');assert.ok(queue.length>0);assert.equal(queue[0].due.status,'overdue');
  const csv=fleetCsv(v,v.vehicles,'2026-11-09');assert.ok(csv.includes("'=HYPERLINK"));assert.ok(csv.includes('Vidange & filtre à huile'));
 });
@@ -53,4 +53,76 @@ test('maintenance book: second vehicle absent, labels translated but never user 
  const tr=maintenanceBookHtml(v,car,{includeIdentifiers:false,label:s=>'«'+s+'»'});
  assert.match(tr,/«Carnet d’entretien»/);assert.match(tr,/«Version»<\/th>/);assert.match(tr,/<td>Garage<\/td>/);assert.match(tr,/<strong>Version<\/strong>/);assert.equal(tr.includes('<td>«Garage»'),false);assert.equal(tr.includes('«Version note»'),false);
  assert.match(html,/Version note/);const noNotes=maintenanceBookHtml(v,car,{includeIdentifiers:false,includeNotes:false});assert.equal(noNotes.includes('Version note'),false);assert.match(noNotes,/<strong>Version<\/strong>/);
+});
+import {migrateVault,vehicleSchema,type Diagnostic} from '../src/domain';
+import {codeTimeline,parseDiagnosticCsv,vinStatus,extractCodes} from '../src/obd';
+test('vault migration v1 -> v2 keeps data and adds diagnostics',()=>{
+ const old:any={...demoVault('2026-11-09'),schema:1};delete old.diagnostics;delete old.clears;
+ assert.throws(()=>vaultSchema.parse(old));
+ const m=vaultSchema.parse(migrateVault(old));assert.equal(m.schema,2);assert.deepEqual(m.diagnostics,[]);assert.equal(m.vehicles.length,1);
+ assert.equal(vaultSchema.parse(migrateVault(m)).schema,2);
+});
+test('vault v2 rejects diagnostics of unknown vehicles and bad codes',()=>{
+ const v=demoVault('2026-11-09');const d:Diagnostic={id:'d1',vehicleId:'demo-car',at:'2026-11-01T10:00',km:1,adapter:'x',source:'manual',codes:[{code:'P0301',kind:'stored'}],mil:'on',freeze:[],vin:'',notes:''};
+ v.diagnostics=[d];assert.ok(vaultSchema.parse(v));
+ v.diagnostics=[{...d,vehicleId:'zz'}];assert.throws(()=>vaultSchema.parse(v));
+ v.diagnostics=[{...d,codes:[{code:'X0301',kind:'stored'}]}];assert.throws(()=>vaultSchema.parse(v));
+});
+const rd=(id:string,at:string,codes:string[]):Diagnostic=>({id,vehicleId:'c',at,km:1,adapter:'',source:'obd',codes:codes.map(code=>({code,kind:'stored' as const})),mil:'off',freeze:[],vin:'',notes:''});
+test('timeline: appearance, disappearance, recurrence',()=>{
+ const t=codeTimeline([rd('3','2026-03-01T10:00',['P0301']),rd('1','2026-01-01T10:00',['P0301','P0420']),rd('2','2026-02-01T10:00',['P0420'])],[{id:'x',vehicleId:'c',at:'2026-02-15T10:00',km:1,adapter:'',codes:['P0420']}]);
+ const a=t.find(x=>x.code==='P0301')!,b=t.find(x=>x.code==='P0420')!;
+ assert.equal(a.episodes,2);assert.equal(a.recurrences,1);assert.ok(a.present);assert.equal(a.firstSeen,'2026-01-01T10:00');
+ assert.ok(!b.present);assert.equal(b.clearedAt,'2026-02-15T10:00');
+ const r=codeTimeline([rd('1','2026-01-01T10:00',['P0171']),rd('2','2026-02-01T10:00',[]),rd('3','2026-03-01T10:00',['P0171'])])[0];
+ assert.equal(r.recurrences,1);assert.equal(r.episodes,2);
+});
+test('csv import: separators, dates, grouping, bad rows',()=>{
+ let n=0;const out=parseDiagnosticCsv('﻿Date;Km;Code;Type\n15/03/2026 08:30;120 000;P0301;pending\n15/03/2026 08:30;120 000;"P0420, c0035";stored\nfoo;1;P0100;stored\n2026-03-20;120500;zzz;stored\n','v',()=>'id'+n++,0);
+ assert.equal(out.readings.length,1);assert.equal(out.readings[0].at,'2026-03-15T08:30');assert.equal(out.readings[0].km,120000);
+ assert.deepEqual(out.readings[0].codes.map(c=>c.code+c.kind),['P0301pending','P0420stored','C0035stored']);assert.equal(out.errors.length,2);
+ assert.equal(parseDiagnosticCsv('a,b\n1,2','v',()=>'x',0).readings.length,0);
+});
+test('vin comparison and code extraction',()=>{
+ assert.equal(vinStatus('vf3 abc','VF3ABC'),'match');assert.equal(vinStatus('VF3ABD','VF3ABC'),'mismatch');assert.equal(vinStatus('','x'),'none');assert.equal(vinStatus('VF3','' ),'unknown');
+ assert.deepEqual(extractCodes('p0301, P0301 et u0100 B1234 X1234'),['P0301','U0100','B1234']);
+});
+import {buildMessages} from '../src/ai';
+import {infoFromRow,type ObdexRow} from '../src/obdex';
+const row:ObdexRow=['P0420',['Catalyst efficiency low','Katalysator Wirkungsgrad'],['Checks the catalyst.','Prüft den Kat.'],['Aged · Leak','Alt · Leck'],['MIL on · Test failed','MKL an · AU nicht bestanden'],[80,1800],3];
+test('obdex rows: en/de native, other languages fall back to English',()=>{
+ assert.equal(infoFromRow(row,'de').title,'Katalysator Wirkungsgrad');assert.equal(infoFromRow(row,'fr').title,'Catalyst efficiency low');
+ assert.equal(infoFromRow(row,'fr').localized,false);assert.deepEqual(infoFromRow(row,'en').causes,['Aged','Leak']);assert.ok(infoFromRow(row,'en').mil&&infoFromRow(row,'en').emissions&&!infoFromRow(row,'en').limp);
+});
+test('AI context: vehicle, codes, history, language, truncation, no owner data',()=>{
+ const v=demoVault('2026-11-09');v.vehicles[0].owner='Jeanne Secrète';v.vehicles[0].vin='VF3ABC';
+ v.diagnostics=[{...rd('1','2026-10-01T10:00',['P0420']),vehicleId:'demo-car',vin:'VF3XYZ',freeze:[{name:'Régime',value:'800'}]}];
+ const m=buildMessages({vault:v,vehicle:v.vehicles[0],codes:['P0420','P9999'],obdex:new Map([['P0420',row]]),language:'ja',question:'Pourquoi ?'});
+ assert.equal(m.length,2);assert.match(m[0].content,/Answer in Japanese/);
+ const u=m[1].content;assert.match(u,/Peugeot 308/);assert.match(u,/P0420: Catalyst efficiency low/);assert.match(u,/P9999: no reference data/);assert.match(u,/Remplacement du filtre habitacle/);assert.match(u,/P0420: 2026-10-01/);assert.match(u,/Régime=800/);assert.match(u,/VIN read from the car differs/);assert.match(u,/Question: Pourquoi \?/);
+ assert.ok(!u.includes('Jeanne'));assert.ok(!u.includes('VF3ABC'));
+ const big=demoVault('2026-11-09');for(let i=0;i<30;i++)big.diagnostics.push({...rd('d'+i,'2026-10-01T10:'+String(i).padStart(2,'0'),Array.from({length:20},(_,k)=>'P'+String(1000+i*20+k))),vehicleId:'demo-car'});
+ assert.ok(buildMessages({vault:big,vehicle:big.vehicles[0],codes:[],obdex:new Map(),language:'xx'})[1].content.length<26000);
+});
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {toTable} from '../src/obdex';
+test('embedded OBDex is compact (<= 3 MiB) and P0420 reads correctly',()=>{
+ const raw=readFileSync(new URL('../public/obdex.json.gz',import.meta.url));
+ assert.ok(raw.length<=3*1024*1024,`size ${raw.length}`);
+ const t=toTable(JSON.parse(gunzipSync(raw).toString('utf8')));
+ assert.ok(t.size>9000);
+ const en=infoFromRow(t.get('P0420')!,'en'),de=infoFromRow(t.get('P0420')!,'de');
+ assert.equal(en.title,'Catalyst System Efficiency Below Threshold Bank 1');assert.match(de.title,/Katalysator/);
+ assert.ok(en.description.length>20&&en.causes.length>0&&en.mil);
+});
+import {setLanguage,t} from '../src/i18n';
+test('templated Rust error messages are translated, nested parts included',()=>{
+ (globalThis as any).document={documentElement:{}};(globalThis as any).localStorage={setItem(){},getItem(){return null;}};
+ setLanguage('en');
+ assert.equal(t('Le serveur a refusé le téléchargement (404 Not Found).'),'The server refused the download (404 Not Found).');
+ assert.equal(t("mode 0A : Erreur de l'adaptateur : commande 0A non comprise."),'mode 0A: Adapter error: command 0A not understood.');
+ assert.equal(t('Espace disque insuffisant : 3000 Mo nécessaires, 100 Mo libres.'),'Not enough disk space: 3000 MB needed, 100 MB free.');
+ setLanguage('ja');assert.match(t('Réseau indisponible.'),/ネットワーク/);
+ setLanguage('fr');
 });

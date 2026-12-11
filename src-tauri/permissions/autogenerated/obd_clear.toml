@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-clear"
+description = "Enables the obd_clear command without any pre-configured scope."
+commands.allow = ["obd_clear"]
+
+[[permission]]
+identifier = "deny-obd-clear"
+description = "Denies the obd_clear command without any pre-configured scope."
+commands.deny = ["obd_clear"]

@@ -33,11 +33,17 @@ JMeca est un garage et carnet d'entretien de bureau, construit avec Tauri 2, Rus
 - **Export PDF du carnet d'entretien** (fiche véhicule, historique daté, coûts), utile à la revente, sans données personnelles inutiles.
 - **Carburant et dépenses** : consommation, budget, et prix des stations françaises issus des données ouvertes officielles.
 - **Catalogue hors ligne** de 53 596 versions de 1980 à 2026 (EPA, ADEME et archives constructeurs), neuf silhouettes 3D génériques, un modèle Audi A3 8P personnalisable et l'import GLB.
+- **Diagnostic OBD** : lecture des codes défaut (modes 03, 07, 0A), voyant moteur, données figées et VIN avec un adaptateur ELM327 ou compatible (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones) en USB/Bluetooth série, Wi-Fi ou Bluetooth Low Energy ; historique et chronologie par véhicule, saisie manuelle, import CSV, effacement journalisé après double confirmation ; détail de 9 533 codes hors ligne (base OBDex, CC0).
+- **Assistant IA local (optionnel)** : explique les codes à partir du véhicule et de ses historiques, entièrement sur votre ordinateur. Modèle et moteur (≈ 2,8 Go) téléchargés seulement si vous le demandez, vérifiés par SHA-256.
 
 <p><img src="captures/fr/03-parc-automobile.png" alt="Dossiers clients et parc" width="49%"> <img src="captures/fr/09-pieces-et-echeances.png" alt="Pièces et échéances" width="49%"></p>
 <p><img src="captures/fr/11-carnet-entretien-et-factures.png" alt="Carnet d'entretien" width="49%"> <img src="captures/fr/13-consommation-et-budget.png" alt="Consommation et budget" width="49%"></p>
 
 *Captures de démonstration avec des véhicules fictifs et des prix illustratifs. [Toutes les captures](captures/fr/).*
+
+## Adaptateurs OBD
+
+Tout adaptateur compatible **ELM327** convient (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones). L'**Ediag P02**, vendu comme clone ELM327 (puce PIC18F25K80), devrait fonctionner tel quel — non testé faute de matériel. L'**Ediag Elite** (Kingbolen) utilise sa propre application et un protocole non documenté : il n'est pas piloté directement, mais ses relevés peuvent être ajoutés par **import CSV** ou saisie manuelle.
 
 ## Vos données
 
@@ -45,6 +51,7 @@ JMeca est un garage et carnet d'entretien de bureau, construit avec Tauri 2, Rus
 - Verrouillage automatique après inactivité, **sauvegardes chiffrées** et restauration.
 - Les CSV et pièces jointes exportés sortent du coffre en clair, après confirmation. Une ancienne sauvegarde peut encore contenir des données supprimées ou un ancien mot de passe.
 - Échéances, références de pièces, dimensions de pneus et ampoules sont à vérifier dans le manuel du véhicule : les catalogues ne sont pas des bases certifiées.
+- Aucune télémétrie. Connexions : données ouvertes des carburants (si vous cherchez des stations) et, uniquement si vous installez l'assistant IA, Hugging Face et GitHub pour télécharger le modèle et le moteur. Les relevés OBD et les questions à l'assistant ne quittent jamais l'ordinateur.
 
 ## Installer
 

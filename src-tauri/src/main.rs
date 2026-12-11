@@ -8,6 +8,9 @@ use std::{
     sync::Mutex,
     time::Duration,
 };
+mod ai;
+mod elm327;
+mod obd;
 use tauri::{Manager, State};
 const MAX_VAULT: usize = 96 * 1024 * 1024;
 struct Store(Mutex<()>);
@@ -215,6 +218,8 @@ fn main() {
             }
         }))
         .manage(Store(Mutex::new(())))
+        .manage(ai::AiState::default())
+        .manage(obd::ObdBusy(std::sync::atomic::AtomicBool::new(false)))
         .invoke_handler(tauri::generate_handler![
             load_vault,
             save_vault,
@@ -222,10 +227,24 @@ fn main() {
             import_vault,
             export_attachment,
             print_report,
-            search_stations
+            search_stations,
+            obd::obd_list_serial,
+            obd::obd_scan_ble,
+            obd::obd_read,
+            obd::obd_clear,
+            ai::ai_status,
+            ai::ai_install,
+            ai::ai_cancel_install,
+            ai::ai_remove,
+            ai::ai_ask
         ])
-        .run(tauri::generate_context!())
-        .expect("Impossible de démarrer JMeca");
+        .build(tauri::generate_context!())
+        .expect("Impossible de démarrer JMeca")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                app.state::<ai::AiState>().stop();
+            }
+        });
 }
 #[cfg(test)]
 mod tests {

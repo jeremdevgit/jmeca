@@ -1,4 +1,4 @@
-import {vaultSchema,type Vault} from './domain';
+import {vaultSchema,migrateVault,type Vault} from './domain';
 export const ITERATIONS=600000;
 const AAD=new TextEncoder().encode('JMeca|vault|v1|AES-256-GCM|PBKDF2-SHA256|600000');
 export interface Envelope {format:'jmeca-v1';cipher:'AES-256-GCM';iterations:600000;salt:string;iv:string;data:string;}
@@ -22,5 +22,5 @@ export async function encryptVault(vault:Vault,key:CryptoKey,salt:Uint8Array):Pr
 export async function decryptVault(text:string,password:string){
  const e=parseEnvelope(text);const salt=fromB64(e.salt);const key=await deriveKey(password,salt);let plain:ArrayBuffer;
  try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(e.iv) as BufferSource,additionalData:AAD},key,fromB64(e.data) as BufferSource);}catch{throw Error('Mot de passe incorrect ou coffre endommagé.');}
- try{return {vault:vaultSchema.parse(JSON.parse(new TextDecoder().decode(plain))),key,salt};}finally{new Uint8Array(plain).fill(0);}
+ try{return {vault:vaultSchema.parse(migrateVault(JSON.parse(new TextDecoder().decode(plain)))),key,salt};}finally{new Uint8Array(plain).fill(0);}
 }

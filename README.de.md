@@ -33,11 +33,17 @@ JMeca ist eine Desktop-Garage mit Wartungsheft, gebaut mit Tauri 2, Rust und Typ
 - **PDF-Export des Wartungshefts** (Fahrzeugdatenblatt, datierte Historie, Kosten), nützlich beim Verkauf, ohne unnötige persönliche Daten.
 - **Kraftstoff und Kosten**: Verbrauch, Ausgaben und Preise französischer Tankstellen aus offiziellen offenen Daten.
 - **Offline-Katalog** mit 53.596 Versionen von 1980–2026 (EPA, ADEME und Herstellerarchive), neun generische 3D-Silhouetten, ein anpassbares Audi-A3-8P-Modell und GLB-Import.
+- **OBD-Diagnose**: Fehlercodes (Modi 03, 07, 0A), Motorkontrollleuchte, Freeze-Frame-Daten und VIN mit einem ELM327- oder kompatiblen Adapter (OBDLink, Vgate, Veepeak, Konnwei, BAFX, Klone) über USB/serielles Bluetooth, WLAN oder Bluetooth Low Energy auslesen; Verlauf und Zeitleiste pro Fahrzeug, manuelle Eingabe, CSV-Import, protokolliertes Löschen nach doppelter Bestätigung; Offline-Details zu 9 533 Codes (OBDex-Datenbank, CC0).
+- **Lokaler KI-Assistent (optional)**: erklärt die Codes anhand von Fahrzeug und Verläufen, vollständig auf Ihrem Computer. Modell und Engine (≈ 2,8 GB) werden nur auf Wunsch heruntergeladen und per SHA-256 geprüft.
 
 <p><img src="captures/en/03-fleet-folders.png" alt="Kundenordner und Flotte" width="49%"> <img src="captures/en/04-parts-reminders.png" alt="Teile und Erinnerungen" width="49%"></p>
 <p><img src="captures/en/05-service-log.png" alt="Serviceheft" width="49%"> <img src="captures/en/06-fuel-consumption.png" alt="Kraftstoffverbrauch" width="49%"></p>
 
 *Demo-Screenshots mit fiktiven Fahrzeugen und Beispielpreisen. [Alle Screenshots](captures/).*
+
+## OBD-Adapter
+
+Jeder **ELM327**-kompatible Adapter funktioniert (OBDLink, Vgate, Veepeak, Konnwei, BAFX, Klone). Der **Ediag P02**, als ELM327-Klon (Chip PIC18F25K80) verkauft, sollte unverändert funktionieren – mangels Hardware ungetestet. Der **Ediag Elite** (Kingbolen) nutzt eine eigene App und ein undokumentiertes Protokoll: Er wird nicht direkt angesteuert, seine Auslesungen lassen sich aber per **CSV-Import** oder manuell erfassen.
 
 ## Deine Daten
 
@@ -45,6 +51,7 @@ JMeca ist eine Desktop-Garage mit Wartungsheft, gebaut mit Tauri 2, Rust und Typ
 - Automatische Sperre bei Inaktivität, **verschlüsselte Sicherungen** und Wiederherstellung.
 - Exportierte CSV-Dateien und Anhänge verlassen den Tresor unverschlüsselt, nach Bestätigung. Alte Sicherungen können gelöschte Daten oder ein altes Passwort enthalten.
 - Intervalle, Teilenummern, Reifengrößen und Lampen müssen mit dem Handbuch des Fahrzeugs abgeglichen werden: Die Kataloge sind keine zertifizierten Datenbanken.
+- Keine Telemetrie. Verbindungen: offene Kraftstoffpreisdaten (bei der Tankstellensuche) und, nur bei Installation des KI-Assistenten, Hugging Face und GitHub zum Herunterladen von Modell und Engine. OBD-Auslesungen und Fragen an den Assistenten verlassen den Computer nie.
 
 ## Installation
 

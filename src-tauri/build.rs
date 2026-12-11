@@ -8,6 +8,15 @@ fn main() {
             "export_attachment",
             "print_report",
             "search_stations",
+            "obd_list_serial",
+            "obd_scan_ble",
+            "obd_read",
+            "obd_clear",
+            "ai_status",
+            "ai_install",
+            "ai_cancel_install",
+            "ai_remove",
+            "ai_ask",
         ]),
     ))
     .expect("échec de la configuration Tauri");
