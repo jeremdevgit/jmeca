@@ -31,7 +31,7 @@ export function codeTimeline(readings:Diagnostic[],clears:ClearEvent[]=[]):CodeH
   }
   for(const h of map.values())if(!here.has(h.code)){h._in=false;h.present=false;}
  }
- for(const h of map.values())h.clearedAt=clears.filter(c=>c.codes.includes(h.code)&&c.at>=h.firstSeen).map(c=>c.at).sort().at(-1)??null;
+ for(const h of map.values())h.clearedAt=clears.filter(c=>c.confirmed!==false&&c.codes.includes(h.code)&&c.at>=h.firstSeen).map(c=>c.at).sort().at(-1)??null;
  return [...map.values()].map(({_in,...h})=>h).sort((a,b)=>Number(b.present)-Number(a.present)||b.lastSeen.localeCompare(a.lastSeen)||a.code.localeCompare(b.code));
 }
 // ---- CSV import (exports of other tools or hand-made sheets) ----

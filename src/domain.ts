@@ -11,7 +11,7 @@ export const fillSchema=z.object({id,vehicleId:id,date,km,litres:z.number().posi
 export const dtcCode=z.string().regex(/^[PCBU][0-3][0-9A-F]{3}$/);
 export const dtcKinds=['stored','pending','permanent'] as const;
 export const diagnosticSchema=z.object({id,vehicleId:id,at:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),km,adapter:z.string().max(200),source:z.enum(['obd','manual','csv']),codes:z.array(z.object({code:dtcCode,kind:z.enum(dtcKinds)}).strict()).max(300),mil:z.enum(['on','off','unknown']),freeze:z.array(z.object({name:z.string().max(80),value:z.string().max(80)}).strict()).max(60),vin:z.string().max(40),notes:text}).strict();
-export const clearSchema=z.object({id,vehicleId:id,at:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),km,adapter:z.string().max(200),codes:z.array(dtcCode).max(300)}).strict();
+export const clearSchema=z.object({id,vehicleId:id,at:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),km,adapter:z.string().max(200),codes:z.array(dtcCode).max(300),confirmed:z.boolean().optional()}).strict();
 export const SCHEMA_VERSION=2;
 /** Upgrades a decrypted vault of any known version to the current schema (v1 -> v2 adds diagnostics). */
 export function migrateVault(raw:unknown):unknown{

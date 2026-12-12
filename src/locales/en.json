@@ -791,5 +791,8 @@
   "Assistant occupé.": "Assistant busy.",
   "Question invalide.": "Invalid question.",
   "Réponse interrompue.": "Answer interrupted.",
-  "Fichier de coffre invalide.": "Invalid vault file."
+  "Fichier de coffre invalide.": "Invalid vault file.",
+  "effacement non confirmé": "clearing not confirmed",
+  "commande vide refusée": "empty command refused",
+  "Installation de l'assistant altérée : réinstallez-le.": "The assistant installation has been altered: reinstall it."
 }

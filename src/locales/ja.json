@@ -791,5 +791,8 @@
   "Assistant occupé.": "アシスタントはビジー状態です。",
   "Question invalide.": "質問が無効です。",
   "Réponse interrompue.": "回答が中断されました。",
-  "Fichier de coffre invalide.": "保管庫ファイルが無効です。"
+  "Fichier de coffre invalide.": "保管庫ファイルが無効です。",
+  "effacement non confirmé": "消去は未確認",
+  "commande vide refusée": "空のコマンドを拒否しました",
+  "Installation de l'assistant altérée : réinstallez-le.": "アシスタントのインストールが改変されています。再インストールしてください。"
 }

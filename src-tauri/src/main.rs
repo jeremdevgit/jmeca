@@ -236,7 +236,8 @@ fn main() {
             ai::ai_install,
             ai::ai_cancel_install,
             ai::ai_remove,
-            ai::ai_ask
+            ai::ai_ask,
+            ai::ai_cancel_ask
         ])
         .build(tauri::generate_context!())
         .expect("Impossible de démarrer JMeca")

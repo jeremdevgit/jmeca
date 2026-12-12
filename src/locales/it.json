@@ -791,5 +791,8 @@
   "Assistant occupé.": "Assistente occupato.",
   "Question invalide.": "Domanda non valida.",
   "Réponse interrompue.": "Risposta interrotta.",
-  "Fichier de coffre invalide.": "File del caveau non valido."
+  "Fichier de coffre invalide.": "File del caveau non valido.",
+  "effacement non confirmé": "cancellazione non confermata",
+  "commande vide refusée": "comando vuoto rifiutato",
+  "Installation de l'assistant altérée : réinstallez-le.": "L'installazione dell'assistente è stata alterata: reinstallala."
 }

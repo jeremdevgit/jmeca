@@ -791,5 +791,8 @@
   "Assistant occupé.": "Assistent beschäftigt.",
   "Question invalide.": "Ungültige Frage.",
   "Réponse interrompue.": "Antwort unterbrochen.",
-  "Fichier de coffre invalide.": "Ungültige Tresordatei."
+  "Fichier de coffre invalide.": "Ungültige Tresordatei.",
+  "effacement non confirmé": "Löschen nicht bestätigt",
+  "commande vide refusée": "leerer Befehl abgelehnt",
+  "Installation de l'assistant altérée : réinstallez-le.": "Die Installation des Assistenten wurde verändert: Bitte neu installieren."
 }

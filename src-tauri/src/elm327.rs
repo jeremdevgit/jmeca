@@ -150,6 +150,9 @@ impl<T: Transport> Elm<T> {
     /// Sends one command and returns the cleaned lines before the prompt. Handles answers split in
     /// several chunks, a prompt arriving alone, and adapters that keep echoing.
     pub fn command(&mut self, cmd: &str, timeout: Duration) -> Result<Vec<String>, ObdError> {
+        if cmd.trim().is_empty() {
+            return Err(ObdError::Adapter("commande vide refusée".into()));
+        }
         // Drain stale bytes (late answers of a previous command).
         // Bounded: a port that never stops talking is not an ELM327.
         let purge_end = Instant::now() + Duration::from_millis(200) / self.div;
@@ -196,8 +199,9 @@ impl<T: Transport> Elm<T> {
         let mut last = ObdError::NotElm;
         let mut ok = false;
         for _ in 0..3 {
-            // A bare CR wakes a sleeping adapter and flushes a half-typed command.
-            let _ = self.command("", Duration::from_millis(800));
+            // "AT" wakes a sleeping adapter. Never send a bare CR: an ELM327 would repeat its LAST command,
+            // which could be the mode 04 (clear codes) of a previous session.
+            let _ = self.command("AT", Duration::from_millis(800));
             match self.command("ATZ", Duration::from_millis(4000)) {
                 Ok(lines) => {
                     if let Some(l) = lines
@@ -273,7 +277,7 @@ impl<T: Transport> Elm<T> {
             }
             if lines.iter().any(|l| l.contains("UNABLETOCONNECT")) {
                 // Old clones (v1.5) sometimes fail the automatic search: force CAN 11/500, then ISO 9141-2.
-                if self.protocol.is_empty() && !self.fallback_done {
+                if self.protocol.is_empty() && !self.fallback_done && cmd != "04" {
                     self.fallback_done = true;
                     for p in ["ATSP6", "ATSP3"] {
                         let _ = self.command(p, Duration::from_millis(2000));
@@ -428,7 +432,14 @@ impl<T: Transport> Elm<T> {
 
     /// Mode 04. Success if some ECU answers 44; "NO DATA" is reported as an error (nothing was confirmed).
     pub fn clear(&mut self) -> Result<(), ObdError> {
-        let msgs = self.request("04")?;
+        // The protocol must be established by a harmless request: 04 never triggers a search or a fallback.
+        if self.request("0101")?.is_empty() {
+            return Err(ObdError::NoVehicle("NO DATA".into()));
+        }
+        let answer = self.request("04");
+        // 04 must never be the last command sent: a stray CR would make the adapter repeat it.
+        let _ = self.command("0101", Duration::from_millis(2000) / self.div);
+        let msgs = answer?;
         if msgs.iter().any(|m| m.data.first() == Some(&0x44)) {
             Ok(())
         } else {
@@ -962,6 +973,35 @@ mod tests {
         e.t.script.insert("04".into(), String::new());
         assert!(e.clear().is_err());
         assert_eq!(e.t.sent.iter().filter(|c| *c == "04").count(), 1);
+    }
+    #[test]
+    fn clear_never_leaves_04_last_nor_sends_a_bare_cr() {
+        let mut e = elm(&[("04", "7E8 01 44\r\r>")]);
+        e.init().unwrap();
+        e.clear().unwrap();
+        // A new session on the same adapter.
+        e.init().unwrap();
+        let sent = &e.t.sent;
+        assert!(sent.iter().all(|c| !c.is_empty()), "bare CR sent: {sent:?}");
+        let i = sent.iter().position(|c| c == "04").unwrap();
+        assert!(
+            sent[..i].iter().any(|c| c == "0101"),
+            "protocol established before 04"
+        );
+        assert_eq!(sent[i + 1], "0101", "neutral command after 04");
+        assert_eq!(sent.iter().filter(|c| *c == "04").count(), 1);
+    }
+    #[test]
+    fn clear_with_unable_to_connect_sends_04_at_most_once_without_fallback() {
+        let mut e = clone15(&[]);
+        e.init().unwrap();
+        assert!(e.clear().is_err());
+        assert!(e.t.sent.iter().filter(|c| *c == "04").count() <= 1);
+        let mut e = elm(&[("04", "SEARCHING...\rUNABLE TO CONNECT\r\r>")]);
+        e.init().unwrap();
+        assert!(e.clear().is_err());
+        assert_eq!(e.t.sent.iter().filter(|c| *c == "04").count(), 1);
+        assert!(!e.t.sent.iter().any(|c| c == "ATSP6" || c == "ATSP3"));
     }
     #[test]
     fn non_elm_device_is_rejected() {

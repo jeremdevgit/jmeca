@@ -791,5 +791,8 @@
   "Assistant occupé.": "Asistente ocupado.",
   "Question invalide.": "Pregunta no válida.",
   "Réponse interrompue.": "Respuesta interrumpida.",
-  "Fichier de coffre invalide.": "Archivo de caja fuerte no válido."
+  "Fichier de coffre invalide.": "Archivo de caja fuerte no válido.",
+  "effacement non confirmé": "borrado no confirmado",
+  "commande vide refusée": "comando vacío rechazado",
+  "Installation de l'assistant altérée : réinstallez-le.": "La instalación del asistente ha sido alterada: reinstálalo."
 }

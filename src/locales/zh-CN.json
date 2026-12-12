@@ -791,5 +791,8 @@
   "Assistant occupé.": "助手正忙。",
   "Question invalide.": "问题无效。",
   "Réponse interrompue.": "回答已中断。",
-  "Fichier de coffre invalide.": "保险库文件无效。"
+  "Fichier de coffre invalide.": "保险库文件无效。",
+  "effacement non confirmé": "清除未确认",
+  "commande vide refusée": "已拒绝空命令",
+  "Installation de l'assistant altérée : réinstallez-le.": "助手的安装已被改动：请重新安装。"
 }

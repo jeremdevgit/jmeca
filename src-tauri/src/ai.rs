@@ -76,6 +76,7 @@ pub struct AiState {
     server: Mutex<Option<(u16, String)>>,
     cancel: AtomicBool,
     installing: AtomicBool,
+    ask_cancel: AtomicBool,
     /// Serialises engine start-up so two questions never kill each other's server.
     start: tokio::sync::Mutex<()>,
 }
@@ -100,6 +101,26 @@ pub enum AiEvent {
         total: u64,
     },
     Done,
+}
+
+/// Redirections may only lead to the hosts that legitimately serve these files, over https.
+pub fn redirect_allowed(url: &reqwest::Url) -> bool {
+    let host = url.host_str().unwrap_or("");
+    if cfg!(test) && host == "127.0.0.1" {
+        return true;
+    }
+    if url.scheme() != "https" {
+        return false;
+    }
+    let under = |d: &str| host == d || host.ends_with(&format!(".{d}"));
+    [
+        "github.com",
+        "githubusercontent.com",
+        "huggingface.co",
+        "hf.co",
+    ]
+    .iter()
+    .any(|d| under(d))
 }
 
 pub fn sha256_file(path: &Path) -> Result<String, String> {
@@ -149,9 +170,7 @@ pub async fn download_verified(
         .connect_timeout(Duration::from_secs(20))
         .read_timeout(Duration::from_secs(60))
         .redirect(reqwest::redirect::Policy::custom(|a| {
-            if a.previous().len() > 5
-                || (a.url().scheme() != "https" && a.url().host_str() != Some("127.0.0.1"))
-            {
+            if a.previous().len() > 5 || !redirect_allowed(a.url()) {
                 a.stop()
             } else {
                 a.follow()
@@ -310,6 +329,67 @@ pub fn extract_engine(archive: &Path, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Hash of every file of the engine folder (symlinks are recorded by target), relative paths with '/'.
+pub fn hash_tree(root: &Path) -> Result<std::collections::BTreeMap<String, String>, String> {
+    fn walk(
+        dir: &Path,
+        root: &Path,
+        out: &mut std::collections::BTreeMap<String, String>,
+    ) -> Result<(), String> {
+        for e in fs::read_dir(dir).map_err(|_| "Lecture du dossier impossible.")? {
+            let e = e.map_err(|_| "Lecture du dossier impossible.")?;
+            let path = e.path();
+            let rel = path
+                .strip_prefix(root)
+                .map_err(|_| "Chemin invalide.")?
+                .to_string_lossy()
+                .replace('\\', "/");
+            let meta = fs::symlink_metadata(&path).map_err(|_| "Lecture du fichier impossible.")?;
+            if meta.file_type().is_symlink() {
+                let t = fs::read_link(&path).map_err(|_| "Lien illisible.")?;
+                out.insert(rel, format!("link:{}", t.to_string_lossy()));
+            } else if meta.is_dir() {
+                walk(&path, root, out)?;
+            } else {
+                out.insert(rel, sha256_file(&path)?);
+            }
+        }
+        Ok(())
+    }
+    let mut out = std::collections::BTreeMap::new();
+    walk(root, root, &mut out)?;
+    Ok(out)
+}
+pub fn write_manifest(dir: &Path) -> Result<(), String> {
+    let m = serde_json::json!({"tag": ENGINE_TAG, "model_size": MODEL_SIZE, "files": hash_tree(&dir.join("engine"))?});
+    fs::write(dir.join("installed.ok"), m.to_string())
+        .map_err(|_| "Écriture impossible.".to_string())
+}
+/// Re-checks the engine files (SHA-256 recorded at install time), the engine version and the model size.
+pub fn verify_install(dir: &Path) -> Result<(), String> {
+    let bad = || "Installation de l'assistant altérée : réinstallez-le.".to_string();
+    let m: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(dir.join("installed.ok")).map_err(|_| "Assistant non installé.")?,
+    )
+    .map_err(|_| bad())?;
+    if m["tag"] != ENGINE_TAG || m["model_size"] != MODEL_SIZE {
+        return Err(bad());
+    }
+    if fs::metadata(dir.join("model.gguf"))
+        .map(|x| x.len())
+        .unwrap_or(0)
+        != MODEL_SIZE
+    {
+        return Err(bad());
+    }
+    let now = hash_tree(&dir.join("engine"))?;
+    let want: std::collections::BTreeMap<String, String> =
+        serde_json::from_value(m["files"].clone()).map_err(|_| bad())?;
+    if now != want || !now.keys().any(|k| k.starts_with("llama-server")) {
+        return Err(bad());
+    }
+    Ok(())
+}
 fn ai_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let d = app
         .path()
@@ -369,6 +449,9 @@ pub async fn ai_install(
     st.cancel.store(false, Ordering::SeqCst);
     let result = async {
         let dir = ai_dir(&app)?;
+        // An install in progress is never "installed": drop the marker and any running engine first.
+        st.stop();
+        let _ = fs::remove_file(dir.join("installed.ok"));
         let have = fs::metadata(dir.join("model.gguf").with_extension("part"))
             .map(|m| m.len())
             .unwrap_or(0);
@@ -404,8 +487,7 @@ pub async fn ai_install(
         if !server_bin(&dir).exists() {
             return Err("llama-server absent de l'archive.".to_string());
         }
-        fs::write(dir.join("installed.ok"), format!("{ENGINE_TAG}\n"))
-            .map_err(|_| "Écriture impossible.")?;
+        write_manifest(&dir)?;
         emit(AiEvent::Done);
         Ok(())
     }
@@ -461,7 +543,7 @@ fn tie_to_app_lifetime(child: &Child) {
 }
 #[cfg(unix)]
 pub fn spawn_watchdog(parent: u32, child: u32) {
-    let _ = Command::new("sh")
+    let w = Command::new("/bin/sh")
         .args([
             "-c",
             r#"while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done; kill -0 "$1" 2>/dev/null || kill "$2" 2>/dev/null"#,
@@ -473,6 +555,12 @@ pub fn spawn_watchdog(parent: u32, child: u32) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+    // Reap the watchdog when it ends (no zombie).
+    if let Ok(mut w) = w {
+        std::thread::spawn(move || {
+            let _ = w.wait();
+        });
+    }
 }
 fn free_port() -> Result<u16, String> {
     let l = std::net::TcpListener::bind("127.0.0.1:0").map_err(|_| "Aucun port libre.")?;
@@ -525,9 +613,16 @@ async fn ensure_running(app: &tauri::AppHandle, st: &AiState) -> Result<(u16, St
     if !dir.join("installed.ok").exists() {
         return Err("Assistant non installé.".into());
     }
+    {
+        let d = dir.clone();
+        tauri::async_runtime::spawn_blocking(move || verify_install(&d))
+            .await
+            .map_err(|_| "Assistant occupé.")??;
+    }
     let (port, key) = (free_port()?, random_key());
     let mut cmd = Command::new(server_bin(&dir));
-    cmd.env("LLAMA_API_KEY", &key)
+    cmd.env_clear()
+        .env("LLAMA_API_KEY", &key)
         .args(server_args(&dir.join("model.gguf"), port))
         .current_dir(dir.join("engine"))
         .stdin(Stdio::null())
@@ -536,6 +631,12 @@ async fn ensure_running(app: &tauri::AppHandle, st: &AiState) -> Result<(u16, St
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+        // Minimum the Windows loader needs; nothing else from our environment reaches the engine.
+        for k in ["SystemRoot", "windir", "TEMP", "TMP"] {
+            if let Some(v) = std::env::var_os(k) {
+                cmd.env(k, v);
+            }
+        }
         cmd.creation_flags(0x0800_0000);
     }
     let child = cmd
@@ -629,6 +730,7 @@ async fn chat(
     key: &str,
     messages: &[ChatMessage],
     on_event: &Channel<ChatEvent>,
+    cancel: &AtomicBool,
 ) -> Result<(), String> {
     let body = serde_json::json!({
         "model": "local", "stream": true, "temperature": 0.4, "max_tokens": 1200,
@@ -660,12 +762,17 @@ async fn chat(
         for t in deltas {
             let _ = on_event.send(ChatEvent::Delta { text: t });
         }
-        if done {
+        if done || cancel.load(Ordering::SeqCst) {
             break;
         }
     }
     let _ = on_event.send(ChatEvent::Done);
     Ok(())
+}
+/// Closing the assistant window stops the generation (dropping the stream makes the engine stop).
+#[tauri::command]
+pub fn ai_cancel_ask(st: State<AiState>) {
+    st.ask_cancel.store(true, Ordering::SeqCst);
 }
 #[tauri::command]
 pub async fn ai_ask(
@@ -676,7 +783,8 @@ pub async fn ai_ask(
 ) -> Result<(), String> {
     validate_messages(&messages)?;
     let (port, key) = ensure_running(&app, &st).await?;
-    chat(port, &key, &messages, &on_event).await
+    st.ask_cancel.store(false, Ordering::SeqCst);
+    chat(port, &key, &messages, &on_event, &st.ask_cancel).await
 }
 
 #[cfg(test)]
@@ -685,6 +793,45 @@ mod tests {
     use std::io::{BufRead, BufReader};
     use std::net::TcpListener;
 
+    #[test]
+    fn redirects_only_to_expected_hosts() {
+        let u = |s: &str| reqwest::Url::parse(s).unwrap();
+        assert!(redirect_allowed(&u("https://cas-bridge.xethub.hf.co/x")));
+        assert!(redirect_allowed(&u(
+            "https://release-assets.githubusercontent.com/x"
+        )));
+        assert!(redirect_allowed(&u("https://huggingface.co/x")));
+        assert!(!redirect_allowed(&u("http://huggingface.co/x")));
+        assert!(!redirect_allowed(&u("https://evilhuggingface.co/x")));
+        assert!(!redirect_allowed(&u("https://example.com/x")));
+        assert!(!redirect_allowed(&u("https://github.com.evil.io/x")));
+    }
+    #[test]
+    fn install_manifest_detects_tampering() {
+        let d = tempfile::tempdir().unwrap();
+        let e = d.path().join("engine");
+        fs::create_dir_all(&e).unwrap();
+        fs::write(e.join("llama-server"), b"bin").unwrap();
+        fs::write(e.join("libx"), b"lib").unwrap();
+        fs::File::create(d.path().join("model.gguf"))
+            .unwrap()
+            .set_len(MODEL_SIZE)
+            .unwrap();
+        write_manifest(d.path()).unwrap();
+        verify_install(d.path()).unwrap();
+        fs::write(e.join("libx"), b"evil").unwrap();
+        assert!(verify_install(d.path()).is_err());
+        fs::write(e.join("libx"), b"lib").unwrap();
+        verify_install(d.path()).unwrap();
+        fs::write(e.join("extra"), b"x").unwrap();
+        assert!(verify_install(d.path()).is_err());
+        fs::remove_file(e.join("extra")).unwrap();
+        fs::File::create(d.path().join("model.gguf"))
+            .unwrap()
+            .set_len(MODEL_SIZE - 1)
+            .unwrap();
+        assert!(verify_install(d.path()).is_err());
+    }
     #[test]
     fn pinned_constants_are_sane() {
         assert_eq!(MODEL_SHA256.len(), 64);

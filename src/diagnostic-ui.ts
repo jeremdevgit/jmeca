@@ -39,7 +39,7 @@ export function createDiagnostic(c:Ctx){
   const rows=hist.map(h=>`<tr><td><button class="btn text small" data-action="diag-detail" data-id="${esc(h.code)}"><strong class="mono">${esc(h.code)}</strong></button></td><td><span class="badge ${h.present?'overdue':'ok'}">${esc(h.present?'Présent':'Disparu')}</span></td><td>${esc(stamp(h.firstSeen))}</td><td>${esc(stamp(h.lastSeen))}</td><td class="num">${h.recurrences}</td><td>${h.kinds.map(k=>esc(kindLabels[k])).join('<br>')}</td></tr>`).join('');
   const table=hist.length?`<div class="table-wrap"><table class="data-table"><thead><tr>${['Code','État','Apparu le','Dernière lecture','Récurrences','Type'].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">${esc('Aucun code enregistré pour ce véhicule.')}</p>`;
   const list=readings.map(r=>`<article class="panel diag-reading"><div class="section-heading"><h3>${esc(stamp(r.at))} · ${esc(c.n(r.km))} km</h3><span class="muted">${esc(r.adapter)}</span></div><p>${r.codes.length?r.codes.map(x=>`<button class="btn text small mono" data-action="diag-detail" data-id="${esc(x.code)}" title="${esc(kindLabels[x.kind])}">${esc(x.code)}</button>`).join(' '):esc('Aucun code.')}</p><p class="hint">${esc('Voyant moteur')} : ${esc(r.mil==='on'?'allumé':r.mil==='off'?'éteint':'inconnu')}${r.vin?` · VIN ${esc(r.vin)}`:''}</p>${r.freeze.length?`<details><summary>${esc('Données figées')}</summary><ul>${r.freeze.map(f=>`<li>${esc(t(f.name))} : ${esc(f.value)}</li>`).join('')}</ul></details>`:''}${r.notes?`<p class="report-note">${esc(r.notes)}</p>`:''}<div class="card-actions">${c.button('diag-explain-reading','Expliquer avec l’assistant','search','text small',`data-id="${esc(r.id)}"`)}${c.button('diag-delete','Supprimer','close','text small danger',`data-id="${esc(r.id)}"`)}</div></article>`).join('');
-  const clearLog=clears.length?`<section class="panel"><h3>${esc('Journal des effacements')}</h3><ul>${[...clears].sort((a,b)=>b.at.localeCompare(a.at)).map(x=>`<li>${esc(stamp(x.at))} · ${esc(c.n(x.km))} km · ${esc(x.adapter)} · <span class="mono">${esc(x.codes.join(', ')||'—')}</span></li>`).join('')}</ul></section>`:'';
+  const clearLog=clears.length?`<section class="panel"><h3>${esc('Journal des effacements')}</h3><ul>${[...clears].sort((a,b)=>b.at.localeCompare(a.at)).map(x=>`<li>${esc(stamp(x.at))} · ${esc(c.n(x.km))} km · ${esc(x.adapter)} · <span class="mono">${esc(x.codes.join(', ')||'—')}</span>${x.confirmed===false?` · <strong>${esc('effacement non confirmé')}</strong>`:''}</li>`).join('')}</ul></section>`:'';
   const clearBtn=c.native?c.button('diag-clear','Effacer les codes (mode 04)','close','secondary danger'):'';
   return c.title('COMPRENDRE LES VOYANTS','Diagnostic','Relevés OBD, chronologie des codes et assistant d’explication, hors ligne.',actions)+alert+`<section class="panel"><div class="section-heading"><h2>${esc('Chronologie des codes')}</h2>${clearBtn}</div>${table}</section>${clearLog}<h2 class="section-title">${esc('Historique des relevés')}</h2>${list||`<p class="muted">${esc('Aucun relevé. Lisez le véhicule avec un adaptateur ELM327, saisissez un relevé ou importez un fichier CSV.')}</p>`}<p class="hint">${esc('Aide indicative : ne remplace pas un professionnel. Détail des codes : base OBDex (CC0).')}</p>`;
  }
@@ -117,8 +117,10 @@ export function createDiagnostic(c:Ctx){
     const saved=toDiagnostic(v,r,km,label);
     await c.mutate(s=>{s.diagnostics.push(saved);});
     if(abandoned())throw Error('Effacement annulé.');
-    await c.invoke('obd_clear',{conn});
-    await c.mutate(s=>{s.clears.push({id:uid(),vehicleId:v.id,at:nowStamp(),km,adapter:saved.adapter,codes:[...new Set(saved.codes.map(x=>x.code))]});});
+    const entry={id:uid(),vehicleId:v.id,at:nowStamp(),km,adapter:saved.adapter,codes:[...new Set(saved.codes.map(x=>x.code))]};
+    try{await c.invoke('obd_clear',{conn});}
+    catch(e){await c.mutate(s=>{s.clears.push({...entry,confirmed:false});});throw e;} // the command may have reached the car: keep a trace
+    await c.mutate(s=>{s.clears.push(entry);});
     c.toast('Codes effacés et journalisés.');
     }finally{busy=false;last.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b=>{b.disabled=false;});}
    },'Effacer');
@@ -145,6 +147,8 @@ export function createDiagnostic(c:Ctx){
   const st=await c.invoke<AiStatus>('ai_status');
   if(!st.installed){c.dialog('Assistant IA',`<p class="full">${esc('L’assistant n’est pas installé. Vous pouvez le télécharger dans Paramètres & sauvegardes (téléchargement optionnel, environ 2,8 Go).')}</p>`,async()=>{},'Fermer');return;}
   const el=c.dialog('Assistant IA',`<p class="full hint" id="ai-state">${esc('Démarrage de l’assistant… la première réponse peut prendre une minute.')}</p><div class="full ai-answer" id="ai-answer" aria-live="polite"></div><p class="full notice warn">${esc('Aide indicative : ne remplace pas un professionnel. Vérifiez toujours avec un garage avant une réparation.')}</p>`,async()=>{},'Fermer');
+  const stop=()=>void c.invoke('ai_cancel_ask').catch(()=>{});
+  el.addEventListener('click',e=>{if((e.target as HTMLElement).closest('[data-close]')||e.target===el)stop();});el.addEventListener('close',stop);
   const out=el.querySelector<HTMLElement>('#ai-answer')!,state=el.querySelector<HTMLElement>('#ai-state')!;
   try{
    const obdex=await loadObdex();

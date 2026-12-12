@@ -172,7 +172,7 @@ mod ble {
             let a = adapter().await?;
             within(10, a.start_scan(ScanFilter::default())).await?;
             tokio::time::sleep(Duration::from_secs(seconds.clamp(2, 15))).await;
-            let _ = a.stop_scan().await;
+            let _ = within(5, a.stop_scan()).await;
             let mut out = vec![];
             for p in within(10, a.peripherals()).await? {
                 if let Ok(Ok(Some(props))) =
@@ -217,12 +217,12 @@ mod ble {
                         break;
                     }
                 }
-                let _ = a.stop_scan().await;
+                let _ = within(5, a.stop_scan()).await;
             }
             let p = found.ok_or_else(|| {
                 ObdError::Io("appareil Bluetooth introuvable (relancez la recherche)".into())
             })?;
-            if !p.is_connected().await.unwrap_or(false) {
+            if !matches!(within(5, p.is_connected()).await, Ok(true)) {
                 within(15, p.connect()).await?;
             }
             within(15, p.discover_services()).await?;
@@ -341,7 +341,8 @@ fn run(conn: Conn, op: Op) -> Result<Out, String> {
                 // Only a failed init means "wrong baud rate": errors during read/clear are reported as they are.
                 match e.init() {
                     Ok(()) => return exec(e, &op).map_err(|e| e.to_string()),
-                    Err(ObdError::NotElm) | Err(ObdError::Timeout) => last = ObdError::NotElm,
+                    // Keep the real reason (silence vs. wrong device) instead of a generic message.
+                    Err(e @ (ObdError::NotElm | ObdError::Timeout)) => last = e,
                     Err(other) => return Err(other.to_string()),
                 }
             }
@@ -414,7 +415,11 @@ pub async fn obd_list_serial() -> Result<Vec<PortInfo>, String> {
     Ok(out.into_iter().map(|x| x.1).collect())
 }
 #[tauri::command]
-pub async fn obd_scan_ble(seconds: Option<u64>) -> Result<Vec<BleInfo>, String> {
+pub async fn obd_scan_ble(
+    busy: State<'_, ObdBusy>,
+    seconds: Option<u64>,
+) -> Result<Vec<BleInfo>, String> {
+    let _g = BusyGuard::take(&busy)?;
     tauri::async_runtime::spawn_blocking(move || {
         ble::scan(seconds.unwrap_or(6)).map_err(|e| e.to_string())
     })
