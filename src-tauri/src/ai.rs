@@ -26,6 +26,8 @@ pub struct Engine {
     pub file: &'static str,
     pub sha256: &'static str,
     pub size: u64,
+    /// SHA-256 of the canonical listing (`path<TAB>sha256` per line) of the extracted engine folder.
+    pub tree_sha256: &'static str,
 }
 /// llama.cpp release b13132 (source contains LLM_ARCH_QWEN35), CPU builds (Metal on macOS arm64).
 pub fn engine_for(os: &str, arch: &str) -> Option<Engine> {
@@ -34,31 +36,37 @@ pub fn engine_for(os: &str, arch: &str) -> Option<Engine> {
             file: "llama-b13132-bin-macos-arm64.tar.gz",
             sha256: "32af61fb235f2cced4a291977c425926884e6f2dc59bdd72017fa8285cabe7db",
             size: 17_266_103,
+            tree_sha256: "f8219ac30e185c5bba7e1bffa44cc531d9fa937abfba68ffc16bb1d9f8979ad8",
         },
         ("macos", "x86_64") => Engine {
             file: "llama-b13132-bin-macos-x64.tar.gz",
             sha256: "74bfdbd08e8443ed6773c5027c9b2b9b71a5c557da68e95fffae665fa7d7cc34",
             size: 12_840_545,
+            tree_sha256: "80d29f712857a0970ad01a1088dbf883fd6a08d4757425f52965b20cd70d99c8",
         },
         ("windows", "x86_64") => Engine {
             file: "llama-b13132-bin-win-cpu-x64.zip",
             sha256: "a6e7c6fc3473e09dd2af53cb6a1ee5db97278afa27e8e423d88098e698819938",
             size: 25_646_806,
+            tree_sha256: "1e359d8e976ac22313396cba9da92ca79a4018d323496cdb3cfcb87554d00e88",
         },
         ("windows", "aarch64") => Engine {
             file: "llama-b13132-bin-win-cpu-arm64.zip",
             sha256: "e85df35da88f54d442ac70f3189ed18a815c6b8f12c609590139e5003e5dfee0",
             size: 13_661_978,
+            tree_sha256: "698599239745faa4275e2b0d606df2cce7d65d06a362cae328419959f395adab",
         },
         ("linux", "x86_64") => Engine {
             file: "llama-b13132-bin-ubuntu-x64.tar.gz",
             sha256: "881768c96a88784bfd9e90e68855612ab3929a03c2e58c80b5492fa396588529",
             size: 23_861_853,
+            tree_sha256: "28521d58fa479e14ecf4a97a7346d60cf75a79fba90ebff4da7318eeb58bcea0",
         },
         ("linux", "aarch64") => Engine {
             file: "llama-b13132-bin-ubuntu-arm64.tar.gz",
             sha256: "105f9a985ce132f829be58218726fa32b23a5ab438953769ae76ba25cec7bd1c",
             size: 19_395_987,
+            tree_sha256: "25198be7a56d85b3afde759d0765750694f55adb8979eddd3edec3094205617b",
         },
         _ => return None,
     })
@@ -76,7 +84,8 @@ pub struct AiState {
     server: Mutex<Option<(u16, String)>>,
     cancel: AtomicBool,
     installing: AtomicBool,
-    ask_cancel: AtomicBool,
+    /// (id of the current question, cancelled?). A stale window cannot cancel a newer question.
+    ask: Mutex<(String, bool)>,
     /// Serialises engine start-up so two questions never kill each other's server.
     start: tokio::sync::Mutex<()>,
 }
@@ -360,13 +369,21 @@ pub fn hash_tree(root: &Path) -> Result<std::collections::BTreeMap<String, Strin
     walk(root, root, &mut out)?;
     Ok(out)
 }
+/// Canonical digest of a file listing: pinned per platform in `Engine::tree_sha256`.
+pub fn tree_digest(files: &std::collections::BTreeMap<String, String>) -> String {
+    let mut h = Sha256::new();
+    for (k, v) in files {
+        h.update(format!("{k}\t{v}\n").as_bytes());
+    }
+    hex::encode(h.finalize())
+}
 pub fn write_manifest(dir: &Path) -> Result<(), String> {
     let m = serde_json::json!({"tag": ENGINE_TAG, "model_size": MODEL_SIZE, "files": hash_tree(&dir.join("engine"))?});
     fs::write(dir.join("installed.ok"), m.to_string())
         .map_err(|_| "Écriture impossible.".to_string())
 }
 /// Re-checks the engine files (SHA-256 recorded at install time), the engine version and the model size.
-pub fn verify_install(dir: &Path) -> Result<(), String> {
+pub fn verify_install(dir: &Path, pinned_tree: &str) -> Result<(), String> {
     let bad = || "Installation de l'assistant altérée : réinstallez-le.".to_string();
     let m: serde_json::Value = serde_json::from_str(
         &fs::read_to_string(dir.join("installed.ok")).map_err(|_| "Assistant non installé.")?,
@@ -385,7 +402,11 @@ pub fn verify_install(dir: &Path) -> Result<(), String> {
     let now = hash_tree(&dir.join("engine"))?;
     let want: std::collections::BTreeMap<String, String> =
         serde_json::from_value(m["files"].clone()).map_err(|_| bad())?;
-    if now != want || !now.keys().any(|k| k.starts_with("llama-server")) {
+    // The pinned digest lives in the code: rewriting installed.ok is not enough to run other files.
+    if now != want
+        || tree_digest(&now) != pinned_tree
+        || !now.keys().any(|k| k.starts_with("llama-server"))
+    {
         return Err(bad());
     }
     Ok(())
@@ -486,6 +507,11 @@ pub async fn ai_install(
         let _ = fs::remove_file(&archive);
         if !server_bin(&dir).exists() {
             return Err("llama-server absent de l'archive.".to_string());
+        }
+        let digest = tree_digest(&hash_tree(&engine_dir)?);
+        if digest != eng.tree_sha256 {
+            let _ = fs::remove_dir_all(&engine_dir);
+            return Err("Archive du moteur inattendue.".to_string());
         }
         write_manifest(&dir)?;
         emit(AiEvent::Done);
@@ -615,7 +641,10 @@ async fn ensure_running(app: &tauri::AppHandle, st: &AiState) -> Result<(u16, St
     }
     {
         let d = dir.clone();
-        tauri::async_runtime::spawn_blocking(move || verify_install(&d))
+        let pinned = engine_for(std::env::consts::OS, std::env::consts::ARCH)
+            .ok_or("Plateforme non prise en charge par l'assistant.")?
+            .tree_sha256;
+        tauri::async_runtime::spawn_blocking(move || verify_install(&d, pinned))
             .await
             .map_err(|_| "Assistant occupé.")??;
     }
@@ -730,7 +759,7 @@ async fn chat(
     key: &str,
     messages: &[ChatMessage],
     on_event: &Channel<ChatEvent>,
-    cancel: &AtomicBool,
+    cancel: &(dyn Fn() -> bool + Sync),
 ) -> Result<(), String> {
     let body = serde_json::json!({
         "model": "local", "stream": true, "temperature": 0.4, "max_tokens": 1200,
@@ -762,7 +791,7 @@ async fn chat(
         for t in deltas {
             let _ = on_event.send(ChatEvent::Delta { text: t });
         }
-        if done || cancel.load(Ordering::SeqCst) {
+        if done || cancel() {
             break;
         }
     }
@@ -771,20 +800,35 @@ async fn chat(
 }
 /// Closing the assistant window stops the generation (dropping the stream makes the engine stop).
 #[tauri::command]
-pub fn ai_cancel_ask(st: State<AiState>) {
-    st.ask_cancel.store(true, Ordering::SeqCst);
+pub fn ai_cancel_ask(st: State<AiState>, request_id: String) {
+    if let Ok(mut a) = st.ask.lock() {
+        if a.0 == request_id {
+            a.1 = true;
+        }
+    }
+}
+fn ask_cancelled(st: &AiState, id: &str) -> bool {
+    st.ask.lock().map(|a| a.0 != id || a.1).unwrap_or(true)
 }
 #[tauri::command]
 pub async fn ai_ask(
     app: tauri::AppHandle,
     st: State<'_, AiState>,
     messages: Vec<ChatMessage>,
+    request_id: String,
     on_event: Channel<ChatEvent>,
 ) -> Result<(), String> {
     validate_messages(&messages)?;
+    // Registered BEFORE the (slow) engine start so that an early cancel of this very question counts.
+    *st.ask.lock().map_err(|_| "Assistant occupé.")? = (request_id.clone(), false);
     let (port, key) = ensure_running(&app, &st).await?;
-    st.ask_cancel.store(false, Ordering::SeqCst);
-    chat(port, &key, &messages, &on_event, &st.ask_cancel).await
+    if ask_cancelled(&st, &request_id) {
+        return Ok(());
+    }
+    chat(port, &key, &messages, &on_event, &|| {
+        ask_cancelled(&st, &request_id)
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -807,6 +851,34 @@ mod tests {
         assert!(!redirect_allowed(&u("https://github.com.evil.io/x")));
     }
     #[test]
+    fn tree_digest_is_canonical() {
+        let mut m = std::collections::BTreeMap::new();
+        m.insert("a".to_string(), "1".to_string());
+        m.insert("b".to_string(), "2".to_string());
+        assert_eq!(
+            tree_digest(&m),
+            hex::encode(Sha256::digest(b"a\t1\nb\t2\n"))
+        );
+        assert!(engine_for("linux", "x86_64").unwrap().tree_sha256.len() == 64);
+    }
+    #[test]
+    fn stale_window_cannot_cancel_a_newer_question() {
+        let st = AiState::default();
+        *st.ask.lock().unwrap() = ("new".into(), false);
+        // what ai_cancel_ask does for a given id
+        let cancel = |id: &str| {
+            let mut a = st.ask.lock().unwrap();
+            if a.0 == id {
+                a.1 = true;
+            }
+        };
+        cancel("old");
+        assert!(!ask_cancelled(&st, "new"));
+        assert!(ask_cancelled(&st, "old"), "an overtaken question stops");
+        cancel("new");
+        assert!(ask_cancelled(&st, "new"));
+    }
+    #[test]
     fn install_manifest_detects_tampering() {
         let d = tempfile::tempdir().unwrap();
         let e = d.path().join("engine");
@@ -818,19 +890,24 @@ mod tests {
             .set_len(MODEL_SIZE)
             .unwrap();
         write_manifest(d.path()).unwrap();
-        verify_install(d.path()).unwrap();
+        let pin = tree_digest(&hash_tree(&e).unwrap());
+        verify_install(d.path(), &pin).unwrap();
         fs::write(e.join("libx"), b"evil").unwrap();
-        assert!(verify_install(d.path()).is_err());
+        assert!(verify_install(d.path(), &pin).is_err());
+        // Rewriting the manifest to match tampered files is not enough: the digest is pinned in the code.
+        write_manifest(d.path()).unwrap();
+        assert!(verify_install(d.path(), &pin).is_err());
         fs::write(e.join("libx"), b"lib").unwrap();
-        verify_install(d.path()).unwrap();
+        write_manifest(d.path()).unwrap();
+        verify_install(d.path(), &pin).unwrap();
         fs::write(e.join("extra"), b"x").unwrap();
-        assert!(verify_install(d.path()).is_err());
+        assert!(verify_install(d.path(), &pin).is_err());
         fs::remove_file(e.join("extra")).unwrap();
         fs::File::create(d.path().join("model.gguf"))
             .unwrap()
             .set_len(MODEL_SIZE - 1)
             .unwrap();
-        assert!(verify_install(d.path()).is_err());
+        assert!(verify_install(d.path(), &pin).is_err());
     }
     #[test]
     fn pinned_constants_are_sane() {

@@ -809,5 +809,7 @@
   "Recherche de mises à jour…": "確認中…",
   "JMeca est à jour.": "JMeca は最新です。",
   "Impossible de vérifier les mises à jour (connexion ?).": "アップデートを確認できませんでした（接続を確認してください）。",
-  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "接続先は GitHub のみです。個人データは送信されません。"
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "接続先は GitHub のみです。個人データは送信されません。",
+  "Effacement non confirmé.": "消去は確認されませんでした。",
+  "Archive du moteur inattendue.": "エンジンのアーカイブが想定と異なります。"
 }

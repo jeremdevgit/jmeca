@@ -809,5 +809,7 @@
   "Recherche de mises à jour…": "正在检查…",
   "JMeca est à jour.": "JMeca 已是最新版本。",
   "Impossible de vérifier les mises à jour (connexion ?).": "无法检查更新（网络连接？）。",
-  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "仅连接 GitHub，不发送任何个人数据。"
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "仅连接 GitHub，不发送任何个人数据。",
+  "Effacement non confirmé.": "清除未确认。",
+  "Archive du moteur inattendue.": "引擎压缩包与预期不符。"
 }
