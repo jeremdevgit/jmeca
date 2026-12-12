@@ -51,7 +51,7 @@ Jeder **ELM327**-kompatible Adapter funktioniert (OBDLink, Vgate, Veepeak, Konnw
 - Automatische Sperre bei Inaktivität, **verschlüsselte Sicherungen** und Wiederherstellung.
 - Exportierte CSV-Dateien und Anhänge verlassen den Tresor unverschlüsselt, nach Bestätigung. Alte Sicherungen können gelöschte Daten oder ein altes Passwort enthalten.
 - Intervalle, Teilenummern, Reifengrößen und Lampen müssen mit dem Handbuch des Fahrzeugs abgeglichen werden: Die Kataloge sind keine zertifizierten Datenbanken.
-- Keine Telemetrie. Verbindungen: offene Kraftstoffpreisdaten (bei der Tankstellensuche) und, nur bei Installation des KI-Assistenten, Hugging Face und GitHub zum Herunterladen von Modell und Engine. OBD-Auslesungen und Fragen an den Assistenten verlassen den Computer nie.
+- Keine Telemetrie. Verbindungen: offene Kraftstoffpreisdaten (bei der Tankstellensuche) und, nur bei Installation des KI-Assistenten, Hugging Face und GitHub zum Herunterladen von Modell und Engine. OBD-Auslesungen und Fragen an den Assistenten verlassen den Computer nie. Automatische Updates kontaktieren ebenfalls GitHub (github.com, api.github.com, objects.githubusercontent.com, release-assets.githubusercontent.com), senden keine persönlichen Daten und lassen sich in den Einstellungen abschalten; jedes Update wird erst nach Prüfung seiner Signatur installiert.
 
 ## Installation
 

@@ -794,5 +794,20 @@
   "Fichier de coffre invalide.": "File del caveau non valido.",
   "effacement non confirmé": "cancellazione non confermata",
   "commande vide refusée": "comando vuoto rifiutato",
-  "Installation de l'assistant altérée : réinstallez-le.": "L'installazione dell'assistente è stata alterata: reinstallala."
+  "Installation de l'assistant altérée : réinstallez-le.": "L'installazione dell'assistente è stata alterata: reinstallala.",
+  "Mises à jour": "Aggiornamenti",
+  "Version {v} disponible": "Versione {v} disponibile",
+  "Installer": "Installa",
+  "Plus tard": "Più tardi",
+  "Page de téléchargement": "Pagina di download",
+  "Téléchargement… {p} %": "Download in corso… {p}%",
+  "Téléchargement…": "Download in corso…",
+  "Installation : l’application va redémarrer.": "Installazione in corso: l’app si riavvierà.",
+  "La mise à jour a échoué. Réessayez plus tard.": "Aggiornamento non riuscito. Riprova più tardi.",
+  "Rechercher les mises à jour automatiquement": "Cerca aggiornamenti automaticamente",
+  "Rechercher maintenant": "Cerca ora",
+  "Recherche de mises à jour…": "Ricerca in corso…",
+  "JMeca est à jour.": "JMeca è aggiornato.",
+  "Impossible de vérifier les mises à jour (connexion ?).": "Impossibile cercare aggiornamenti (connessione?).",
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Unica connessione: GitHub. Nessun dato personale viene inviato."
 }

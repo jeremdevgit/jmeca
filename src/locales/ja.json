@@ -794,5 +794,20 @@
   "Fichier de coffre invalide.": "保管庫ファイルが無効です。",
   "effacement non confirmé": "消去は未確認",
   "commande vide refusée": "空のコマンドを拒否しました",
-  "Installation de l'assistant altérée : réinstallez-le.": "アシスタントのインストールが改変されています。再インストールしてください。"
+  "Installation de l'assistant altérée : réinstallez-le.": "アシスタントのインストールが改変されています。再インストールしてください。",
+  "Mises à jour": "アップデート",
+  "Version {v} disponible": "バージョン {v} が利用できます",
+  "Installer": "インストール",
+  "Plus tard": "後で",
+  "Page de téléchargement": "ダウンロードページ",
+  "Téléchargement… {p} %": "ダウンロード中… {p}%",
+  "Téléchargement…": "ダウンロード中…",
+  "Installation : l’application va redémarrer.": "インストール中：アプリが再起動します。",
+  "La mise à jour a échoué. Réessayez plus tard.": "アップデートに失敗しました。後でもう一度お試しください。",
+  "Rechercher les mises à jour automatiquement": "アップデートを自動的に確認する",
+  "Rechercher maintenant": "今すぐ確認",
+  "Recherche de mises à jour…": "確認中…",
+  "JMeca est à jour.": "JMeca は最新です。",
+  "Impossible de vérifier les mises à jour (connexion ?).": "アップデートを確認できませんでした（接続を確認してください）。",
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "接続先は GitHub のみです。個人データは送信されません。"
 }
