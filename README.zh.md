@@ -51,7 +51,7 @@ JMeca 是一款桌面车库与保养记录应用，基于 Tauri 2、Rust 和 Typ
 - 闲置自动锁定，**加密备份**与恢复。
 - 导出的 CSV 和附件经确认后以明文离开保险库。旧备份可能仍包含已删除的数据或旧密码。
 - 保养周期、零件编号、轮胎尺寸和灯泡型号请以车辆手册为准：车型库不是经过认证的数据库。
-- 无遥测。联网仅限：公开的燃油价格数据（搜索加油站时），以及仅在安装 AI 助手时访问 Hugging Face 和 GitHub 以下载模型与引擎。OBD 读数和向助手提出的问题绝不会离开电脑。
+- 无遥测。联网仅限：公开的燃油价格数据（搜索加油站时），以及仅在安装 AI 助手时访问 Hugging Face 和 GitHub 以下载模型与引擎。OBD 读数和向助手提出的问题绝不会离开电脑。自动更新也会连接 GitHub（github.com、api.github.com、objects.githubusercontent.com、release-assets.githubusercontent.com），不发送任何个人数据，可在设置中关闭；每个更新都只有在签名验证通过后才会安装。
 
 ## 安装
 

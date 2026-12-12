@@ -18,6 +18,8 @@ fn main() {
             "ai_remove",
             "ai_ask",
             "ai_cancel_ask",
+            "update_install_kind",
+            "update_prepare",
         ]),
     ))
     .expect("échec de la configuration Tauri");

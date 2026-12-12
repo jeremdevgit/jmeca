@@ -51,7 +51,7 @@ Any **ELM327**-compatible adapter works (OBDLink, Vgate, Veepeak, Konnwei, BAFX,
 - Automatic lock after inactivity, **encrypted backups** and restore.
 - Exported CSV files and attachments leave the vault unencrypted, after confirmation. Old backups may still contain deleted data or an old password.
 - Intervals, part references, tire sizes and bulbs must be checked against your vehicle's manual: the catalogs are not certified fitment databases.
-- No telemetry. Connections: open fuel-price data (when you search stations) and, only if you install the AI assistant, Hugging Face and GitHub to download the model and engine. OBD readings and questions to the assistant never leave the computer.
+- No telemetry. Connections: open fuel-price data (when you search stations) and, only if you install the AI assistant, Hugging Face and GitHub to download the model and engine. OBD readings and questions to the assistant never leave the computer. Automatic updates also contact GitHub (github.com, api.github.com, objects.githubusercontent.com, release-assets.githubusercontent.com), send no personal data and can be turned off in Settings; every update is installed only after its signature is verified.
 
 ## Install
 

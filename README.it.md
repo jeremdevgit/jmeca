@@ -51,7 +51,7 @@ Va bene qualsiasi adattatore compatibile **ELM327** (OBDLink, Vgate, Veepeak, Ko
 - Blocco automatico per inattività, **backup cifrati** e ripristino.
 - CSV e allegati esportati escono dalla cassaforte in chiaro, dopo conferma. I vecchi backup possono contenere dati eliminati o una vecchia password.
 - Scadenze, codici ricambio, misure degli pneumatici e lampadine vanno verificati sul manuale del veicolo: i cataloghi non sono banche dati certificate.
-- Nessuna telemetria. Connessioni: dati aperti sui prezzi dei carburanti (cercando stazioni) e, solo se installi l'assistente IA, Hugging Face e GitHub per scaricare modello e motore. Le letture OBD e le domande all'assistente non lasciano mai il computer.
+- Nessuna telemetria. Connessioni: dati aperti sui prezzi dei carburanti (cercando stazioni) e, solo se installi l'assistente IA, Hugging Face e GitHub per scaricare modello e motore. Le letture OBD e le domande all'assistente non lasciano mai il computer. Gli aggiornamenti automatici contattano anch'essi GitHub (github.com, api.github.com, objects.githubusercontent.com, release-assets.githubusercontent.com), non inviano dati personali e si disattivano nelle Impostazioni; ogni aggiornamento viene installato solo dopo la verifica della firma.
 
 ## Installazione
 

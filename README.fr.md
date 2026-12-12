@@ -51,7 +51,7 @@ Tout adaptateur compatible **ELM327** convient (OBDLink, Vgate, Veepeak, Konnwei
 - Verrouillage automatique après inactivité, **sauvegardes chiffrées** et restauration.
 - Les CSV et pièces jointes exportés sortent du coffre en clair, après confirmation. Une ancienne sauvegarde peut encore contenir des données supprimées ou un ancien mot de passe.
 - Échéances, références de pièces, dimensions de pneus et ampoules sont à vérifier dans le manuel du véhicule : les catalogues ne sont pas des bases certifiées.
-- Aucune télémétrie. Connexions : données ouvertes des carburants (si vous cherchez des stations) et, uniquement si vous installez l'assistant IA, Hugging Face et GitHub pour télécharger le modèle et le moteur. Les relevés OBD et les questions à l'assistant ne quittent jamais l'ordinateur.
+- Aucune télémétrie. Connexions : données ouvertes des carburants (si vous cherchez des stations) et, uniquement si vous installez l'assistant IA, Hugging Face et GitHub pour télécharger le modèle et le moteur. Les relevés OBD et les questions à l'assistant ne quittent jamais l'ordinateur. Les mises à jour automatiques contactent aussi GitHub (github.com, api.github.com, objects.githubusercontent.com, release-assets.githubusercontent.com), n'envoient aucune donnée personnelle et se désactivent dans les Paramètres ; chaque mise à jour n'est installée qu'après vérification de sa signature.
 
 ## Installer
 
