@@ -450,10 +450,7 @@ fn tie_to_app_lifetime(child: &Child) {
     });
     if job != 0 {
         unsafe {
-            AssignProcessToJobObject(
-                job as *mut core::ffi::c_void,
-                child.as_raw_handle() as *mut core::ffi::c_void,
-            );
+            AssignProcessToJobObject(job as *mut core::ffi::c_void, child.as_raw_handle());
         }
     }
 }
