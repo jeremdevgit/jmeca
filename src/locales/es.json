@@ -809,5 +809,7 @@
   "Recherche de mises à jour…": "Buscando…",
   "JMeca est à jour.": "JMeca está actualizado.",
   "Impossible de vérifier les mises à jour (connexion ?).": "No se pudo buscar actualizaciones (¿conexión?).",
-  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Única conexión: GitHub. No se envían datos personales."
+  "Seule connexion : GitHub. Aucune donnée personnelle n’est envoyée.": "Única conexión: GitHub. No se envían datos personales.",
+  "Effacement non confirmé.": "Borrado no confirmado.",
+  "Archive du moteur inattendue.": "Archivo del motor inesperado."
 }

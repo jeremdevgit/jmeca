@@ -118,8 +118,9 @@ export function createDiagnostic(c:Ctx){
     await c.mutate(s=>{s.diagnostics.push(saved);});
     if(abandoned())throw Error('Effacement annulé.');
     const entry={id:uid(),vehicleId:v.id,at:nowStamp(),km,adapter:saved.adapter,codes:[...new Set(saved.codes.map(x=>x.code))]};
-    try{await c.invoke('obd_clear',{conn});}
-    catch(e){await c.mutate(s=>{s.clears.push({...entry,confirmed:false});});throw e;} // the command may have reached the car: keep a trace
+    // 04 really sent but not confirmed: keep a trace (the car may have been cleared) and tell the user.
+    const outcome=await c.invoke<{confirmed:boolean;reason:string}>('obd_clear',{conn});
+    if(!outcome.confirmed){await c.mutate(s=>{s.clears.push({...entry,confirmed:false});});throw Error(outcome.reason||'Effacement non confirmé.');}
     await c.mutate(s=>{s.clears.push(entry);});
     c.toast('Codes effacés et journalisés.');
     }finally{busy=false;last.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b=>{b.disabled=false;});}
@@ -147,7 +148,9 @@ export function createDiagnostic(c:Ctx){
   const st=await c.invoke<AiStatus>('ai_status');
   if(!st.installed){c.dialog('Assistant IA',`<p class="full">${esc('L’assistant n’est pas installé. Vous pouvez le télécharger dans Paramètres & sauvegardes (téléchargement optionnel, environ 2,8 Go).')}</p>`,async()=>{},'Fermer');return;}
   const el=c.dialog('Assistant IA',`<p class="full hint" id="ai-state">${esc('Démarrage de l’assistant… la première réponse peut prendre une minute.')}</p><div class="full ai-answer" id="ai-answer" aria-live="polite"></div><p class="full notice warn">${esc('Aide indicative : ne remplace pas un professionnel. Vérifiez toujours avec un garage avant une réparation.')}</p>`,async()=>{},'Fermer');
-  const stop=()=>void c.invoke('ai_cancel_ask').catch(()=>{});
+  const requestId=uid();
+  const stop=()=>void c.invoke('ai_cancel_ask',{requestId}).catch(()=>{});
+  el.addEventListener('dismiss-replace',stop);
   el.addEventListener('click',e=>{if((e.target as HTMLElement).closest('[data-close]')||e.target===el)stop();});el.addEventListener('close',stop);
   const out=el.querySelector<HTMLElement>('#ai-answer')!,state=el.querySelector<HTMLElement>('#ai-state')!;
   try{
@@ -155,7 +158,7 @@ export function createDiagnostic(c:Ctx){
    const messages=buildMessages({vault:c.vault(),vehicle:v,codes,obdex,language:language()});
    const ch=new Channel<{event:string;text?:string}>();
    ch.onmessage=m=>{if(m.event==='delta'&&m.text){state.hidden=true;out.textContent=(out.textContent??'')+m.text;}};
-   await c.invoke('ai_ask',{messages,onEvent:ch});
+   await c.invoke('ai_ask',{messages,requestId,onEvent:ch});
    state.hidden=true;
   }catch(e){state.textContent=t(typeof e==='string'?e:e instanceof Error?e.message:'Assistant indisponible.');}
  }

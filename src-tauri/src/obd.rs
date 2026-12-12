@@ -1,5 +1,5 @@
 //! Transports (serial, Wi-Fi TCP, BLE) and Tauri commands for ELM327 adapters.
-use crate::elm327::{Elm, ObdError, Reading, Transport};
+use crate::elm327::{ClearOutcome, Elm, ObdError, Reading, Transport};
 use serde::{Deserialize, Serialize};
 use std::{
     io::{Read, Write},
@@ -311,12 +311,12 @@ enum Op {
 }
 enum Out {
     Read(Box<Reading>),
-    Cleared,
+    Cleared(ClearOutcome),
 }
 fn exec<T: Transport>(mut e: Elm<T>, op: &Op) -> Result<Out, ObdError> {
     match op {
         Op::Read => e.read_all().map(|r| Out::Read(Box::new(r))),
-        Op::Clear => e.clear().map(|_| Out::Cleared),
+        Op::Clear => e.clear().map(Out::Cleared),
     }
 }
 fn run_op<T: Transport>(t: T, op: &Op) -> Result<Out, ObdError> {
@@ -434,16 +434,19 @@ pub async fn obd_read(busy: State<'_, ObdBusy>, conn: Conn) -> Result<Reading, S
         .map_err(|_| "Lecture interrompue.".to_string())??
     {
         Out::Read(r) => Ok(*r),
-        Out::Cleared => Err("Réponse inattendue.".into()),
+        Out::Cleared(_) => Err("Réponse inattendue.".into()),
     }
 }
 #[tauri::command]
-pub async fn obd_clear(busy: State<'_, ObdBusy>, conn: Conn) -> Result<(), String> {
+pub async fn obd_clear(busy: State<'_, ObdBusy>, conn: Conn) -> Result<ClearOutcome, String> {
     let _g = BusyGuard::take(&busy)?;
-    tauri::async_runtime::spawn_blocking(move || run(conn, Op::Clear))
+    match tauri::async_runtime::spawn_blocking(move || run(conn, Op::Clear))
         .await
-        .map_err(|_| "Effacement interrompu.".to_string())??;
-    Ok(())
+        .map_err(|_| "Effacement interrompu.".to_string())??
+    {
+        Out::Cleared(o) => Ok(o),
+        Out::Read(_) => Err("Réponse inattendue.".into()),
+    }
 }
 
 #[cfg(test)]

@@ -51,6 +51,12 @@ pub struct FreezeItem {
     pub name: String,
     pub value: String,
 }
+#[derive(Debug, Clone, Serialize)]
+pub struct ClearOutcome {
+    /// false: 04 was sent but the car did not confirm (the clearing may or may not have happened).
+    pub confirmed: bool,
+    pub reason: String,
+}
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct Reading {
     pub adapter: String,
@@ -121,6 +127,8 @@ pub struct Elm<T: Transport> {
     /// Divides every wait (tests only; 1 in production).
     div: u32,
     fallback_done: bool,
+    /// True once the mode 04 request has really been written to the adapter.
+    sent_04: bool,
 }
 
 impl<T: Transport> Elm<T> {
@@ -134,6 +142,7 @@ impl<T: Transport> Elm<T> {
             timeout: Duration::from_millis(2500),
             div: 1,
             fallback_done: false,
+            sent_04: false,
         }
     }
     #[cfg(test)]
@@ -168,6 +177,9 @@ impl<T: Transport> Elm<T> {
             }
         }
         self.t.write_all(format!("{cmd}\r").as_bytes())?;
+        if cmd == "04" {
+            self.sent_04 = true;
+        }
         let deadline = Instant::now() + timeout / self.div;
         let mut buf: Vec<u8> = Vec::new();
         loop {
@@ -431,7 +443,7 @@ impl<T: Transport> Elm<T> {
     }
 
     /// Mode 04. Success if some ECU answers 44; "NO DATA" is reported as an error (nothing was confirmed).
-    pub fn clear(&mut self) -> Result<(), ObdError> {
+    pub fn clear(&mut self) -> Result<ClearOutcome, ObdError> {
         // The protocol must be established by a harmless request: 04 never triggers a search or a fallback.
         if self.request("0101")?.is_empty() {
             return Err(ObdError::NoVehicle("NO DATA".into()));
@@ -439,14 +451,17 @@ impl<T: Transport> Elm<T> {
         let answer = self.request("04");
         // 04 must never be the last command sent: a stray CR would make the adapter repeat it.
         let _ = self.command("0101", Duration::from_millis(2000) / self.div);
-        let msgs = answer?;
-        if msgs.iter().any(|m| m.data.first() == Some(&0x44)) {
-            Ok(())
-        } else {
-            Err(ObdError::Protocol(
-                "l'effacement n'a pas été confirmé par le véhicule (contact mis, moteur coupé ?)"
-                    .into(),
-            ))
+        match answer {
+            Ok(msgs) if msgs.iter().any(|m| m.data.first() == Some(&0x44)) => {
+                Ok(ClearOutcome { confirmed: true, reason: String::new() })
+            }
+            Ok(_) => Ok(ClearOutcome {
+                confirmed: false,
+                reason: "l'effacement n'a pas été confirmé par le véhicule (contact mis, moteur coupé ?)".into(),
+            }),
+            // 04 may have reached the car although no answer came back: report it, do not hide it.
+            Err(e) if self.sent_04 => Ok(ClearOutcome { confirmed: false, reason: e.to_string() }),
+            Err(e) => Err(e),
         }
     }
 }
@@ -971,7 +986,8 @@ mod tests {
         e.request("0101").unwrap();
         e.t.queue.clear();
         e.t.script.insert("04".into(), String::new());
-        assert!(e.clear().is_err());
+        // 04 was written, the answer never came: reported as sent but unconfirmed.
+        assert!(!e.clear().unwrap().confirmed);
         assert_eq!(e.t.sent.iter().filter(|c| *c == "04").count(), 1);
     }
     #[test]
@@ -995,11 +1011,12 @@ mod tests {
     fn clear_with_unable_to_connect_sends_04_at_most_once_without_fallback() {
         let mut e = clone15(&[]);
         e.init().unwrap();
+        // The protocol could not be established: 04 was never sent, so this is a plain error (no journal entry).
         assert!(e.clear().is_err());
-        assert!(e.t.sent.iter().filter(|c| *c == "04").count() <= 1);
+        assert!(!e.t.sent.iter().any(|c| c == "04"));
         let mut e = elm(&[("04", "SEARCHING...\rUNABLE TO CONNECT\r\r>")]);
         e.init().unwrap();
-        assert!(e.clear().is_err());
+        assert!(!e.clear().unwrap().confirmed);
         assert_eq!(e.t.sent.iter().filter(|c| *c == "04").count(), 1);
         assert!(!e.t.sent.iter().any(|c| c == "ATSP6" || c == "ATSP3"));
     }
@@ -1017,9 +1034,10 @@ mod tests {
         let mut e = elm(&[("04", "7E8 01 44\r\r>")]);
         e.init().unwrap();
         e.request("0101").unwrap();
-        assert!(e.clear().is_ok());
+        assert!(e.clear().unwrap().confirmed);
         let mut e = elm(&[("04", "NO DATA\r\r>")]);
         e.init().unwrap();
-        assert!(e.clear().is_err());
+        let o = e.clear().unwrap();
+        assert!(!o.confirmed && !o.reason.is_empty());
     }
 }
