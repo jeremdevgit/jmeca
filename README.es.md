@@ -33,11 +33,17 @@ JMeca es un garaje y registro de mantenimiento de escritorio hecho con Tauri 2, 
 - **Exportación en PDF del libro de mantenimiento** (ficha del vehículo, historial fechado, costes), útil para la reventa, sin datos personales innecesarios.
 - **Combustible y gastos**: consumo, presupuesto y precios de gasolineras francesas desde datos abiertos oficiales.
 - **Catálogo sin conexión** de 53 596 versiones de 1980 a 2026 (EPA, ADEME y archivos de fabricantes), nueve siluetas 3D genéricas, un modelo Audi A3 8P personalizable e importación GLB.
+- **Diagnóstico OBD**: lectura de códigos de avería (modos 03, 07, 0A), testigo del motor, datos congelados y VIN con un adaptador ELM327 o compatible (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones) por USB/Bluetooth serie, Wi-Fi o Bluetooth Low Energy; historial y cronología por vehículo, entrada manual, importación CSV, borrado registrado tras doble confirmación; detalle sin conexión de 9 533 códigos (base OBDex, CC0).
+- **Asistente de IA local (opcional)**: explica los códigos a partir del vehículo y sus historiales, íntegramente en tu ordenador. El modelo y el motor (≈ 2,8 GB) solo se descargan si lo pides y se verifican con SHA-256.
 
 <p><img src="captures/en/03-fleet-folders.png" alt="Carpetas de clientes y flota" width="49%"> <img src="captures/en/04-parts-reminders.png" alt="Piezas y avisos" width="49%"></p>
 <p><img src="captures/en/05-service-log.png" alt="Libro de mantenimiento" width="49%"> <img src="captures/en/06-fuel-consumption.png" alt="Consumo de combustible" width="49%"></p>
 
 *Capturas de demostración con vehículos ficticios y precios ilustrativos. [Todas las capturas](captures/).*
+
+## Adaptadores OBD
+
+Sirve cualquier adaptador compatible con **ELM327** (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones). El **Ediag P02**, vendido como clon ELM327 (chip PIC18F25K80), debería funcionar tal cual; no probado por falta de material. El **Ediag Elite** (Kingbolen) usa su propia aplicación y un protocolo no documentado: no se controla directamente, pero sus lecturas pueden añadirse mediante **importación CSV** o entrada manual.
 
 ## Tus datos
 
@@ -45,6 +51,7 @@ JMeca es un garaje y registro de mantenimiento de escritorio hecho con Tauri 2, 
 - Bloqueo automático por inactividad, **copias cifradas** y restauración.
 - Los CSV y adjuntos exportados salen de la bóveda sin cifrar, tras confirmación. Las copias antiguas pueden contener datos borrados o una contraseña antigua.
 - Intervalos, referencias de piezas, medidas de neumáticos y bombillas deben comprobarse en el manual del vehículo: los catálogos no son bases certificadas.
+- Sin telemetría. Conexiones: datos abiertos de precios de combustible (al buscar estaciones) y, solo si instalas el asistente de IA, Hugging Face y GitHub para descargar el modelo y el motor. Las lecturas OBD y las preguntas al asistente nunca salen del ordenador.
 
 ## Instalar
 

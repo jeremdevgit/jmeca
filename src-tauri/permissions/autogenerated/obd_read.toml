@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-read"
+description = "Enables the obd_read command without any pre-configured scope."
+commands.allow = ["obd_read"]
+
+[[permission]]
+identifier = "deny-obd-read"
+description = "Denies the obd_read command without any pre-configured scope."
+commands.deny = ["obd_read"]

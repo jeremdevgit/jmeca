@@ -39,10 +39,26 @@ export function setLanguage(value: string): void {
   document.documentElement.lang = current;
   try { localStorage.setItem('jmeca.language', current); } catch { /* Optional preference only. */ }
 }
+const templates = new Map<string, [RegExp, string][]>();
+/** Messages with {0}, {1}... placeholders (French key) are matched as patterns; captured parts are translated too. */
+function templated(text: string): string | null {
+  let list = templates.get(current);
+  if (!list) {
+    list = Object.entries(dictionaries[current as Exclude<Language,'fr'>]).filter(([k]) => /\{\d\}/.test(k)).map(([k, v]) => [
+      new RegExp('^' + k.split(/\{\d\}/).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v] as [RegExp, string]);
+    templates.set(current, list);
+  }
+  for (const [re, tr] of list) {
+    const m = text.match(re);
+    if (m) return tr.replace(/\{(\d)\}/g, (_, i) => t(m[Number(i) + 1] ?? ''));
+  }
+  return null;
+}
 export function t(text: string): string {
   if (current === 'fr') return text;
   const exact = dictionaries[current][text];
   if (exact) return exact;
+  if (text.length < 400) { const tpl = templated(text); if (tpl) return tpl; }
   const catalogueSource = text.match(/^(Sources : EPA .* Données historiques récupérées le) (.+)\.$/);
   if (catalogueSource) return `${dictionaries[current][catalogueSource[1]] ?? catalogueSource[1]} ${catalogueSource[2]}.`;
   const paletteColor = text.match(/^Coloris (Rouge|Noir|Blanc|Gris|Bleu|Vert|Argent|Jaune)$/);

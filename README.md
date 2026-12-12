@@ -33,11 +33,17 @@ JMeca is a desktop garage and maintenance tracker built with Tauri 2, Rust and T
 - **PDF export of the service log** (vehicle sheet, dated history, costs), handy when selling, without unnecessary personal data.
 - **Fuel and costs**: consumption, expenses, and French fuel station prices from official open data.
 - **Offline catalog** of 53,596 versions from 1980–2026 (EPA, ADEME and manufacturer archives), nine generic 3D silhouettes, a customizable Audi A3 8P model and GLB import.
+- **OBD diagnostics**: read trouble codes (modes 03, 07, 0A), warning light, freeze frame and VIN with an ELM327 or compatible adapter (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones) over USB/serial Bluetooth, Wi-Fi or Bluetooth Low Energy; per-vehicle history and timeline, manual entry, CSV import, logged clearing after double confirmation; offline details for 9,533 codes (OBDex database, CC0).
+- **Local AI assistant (optional)**: explains the codes using your vehicle and its histories, entirely on your computer. Model and engine (about 2.8 GB) are downloaded only if you ask, and verified by SHA-256.
 
 <p><img src="captures/en/03-fleet-folders.png" alt="Client folders and fleet" width="49%"> <img src="captures/en/04-parts-reminders.png" alt="Parts and reminders" width="49%"></p>
 <p><img src="captures/en/05-service-log.png" alt="Service log" width="49%"> <img src="captures/en/06-fuel-consumption.png" alt="Fuel consumption" width="49%"></p>
 
 *Demo screenshots with fictional vehicles and illustrative prices. [All screenshots](captures/).*
+
+## OBD adapters
+
+Any **ELM327**-compatible adapter works (OBDLink, Vgate, Veepeak, Konnwei, BAFX, clones). The **Ediag P02**, sold as an ELM327 clone (PIC18F25K80 chip), should work as is — untested for lack of hardware. The **Ediag Elite** (Kingbolen) relies on its own app and an undocumented protocol: it is not driven directly, but its readings can be added through **CSV import** or manual entry.
 
 ## Your data
 
@@ -45,6 +51,7 @@ JMeca is a desktop garage and maintenance tracker built with Tauri 2, Rust and T
 - Automatic lock after inactivity, **encrypted backups** and restore.
 - Exported CSV files and attachments leave the vault unencrypted, after confirmation. Old backups may still contain deleted data or an old password.
 - Intervals, part references, tire sizes and bulbs must be checked against your vehicle's manual: the catalogs are not certified fitment databases.
+- No telemetry. Connections: open fuel-price data (when you search stations) and, only if you install the AI assistant, Hugging Face and GitHub to download the model and engine. OBD readings and questions to the assistant never leave the computer.
 
 ## Install
 

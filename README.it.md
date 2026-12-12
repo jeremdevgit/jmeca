@@ -33,11 +33,17 @@ JMeca è un garage e libretto di manutenzione per il desktop, realizzato con Tau
 - **Esportazione in PDF del libretto di manutenzione** (scheda veicolo, storico datato, costi), utile per la rivendita, senza dati personali superflui.
 - **Carburante e spese**: consumi, budget e prezzi dei distributori francesi dai dati aperti ufficiali.
 - **Catalogo offline** di 53.596 versioni dal 1980 al 2026 (EPA, ADEME e archivi dei costruttori), nove sagome 3D generiche, un modello Audi A3 8P personalizzabile e importazione GLB.
+- **Diagnostica OBD**: lettura dei codici di errore (modi 03, 07, 0A), spia motore, dati congelati e VIN con un adattatore ELM327 o compatibile (OBDLink, Vgate, Veepeak, Konnwei, BAFX, cloni) via USB/Bluetooth seriale, Wi-Fi o Bluetooth Low Energy; cronologia per veicolo, inserimento manuale, importazione CSV, cancellazione registrata con doppia conferma; dettaglio offline di 9 533 codici (database OBDex, CC0).
+- **Assistente IA locale (opzionale)**: spiega i codici a partire dal veicolo e dai suoi storici, interamente sul tuo computer. Modello e motore (≈ 2,8 GB) vengono scaricati solo su richiesta e verificati con SHA-256.
 
 <p><img src="captures/en/03-fleet-folders.png" alt="Cartelle clienti e parco" width="49%"> <img src="captures/en/04-parts-reminders.png" alt="Ricambi e promemoria" width="49%"></p>
 <p><img src="captures/en/05-service-log.png" alt="Libretto di manutenzione" width="49%"> <img src="captures/en/06-fuel-consumption.png" alt="Consumo di carburante" width="49%"></p>
 
 *Screenshot dimostrativi con veicoli fittizi e prezzi illustrativi. [Tutti gli screenshot](captures/).*
+
+## Adattatori OBD
+
+Va bene qualsiasi adattatore compatibile **ELM327** (OBDLink, Vgate, Veepeak, Konnwei, BAFX, cloni). L'**Ediag P02**, venduto come clone ELM327 (chip PIC18F25K80), dovrebbe funzionare così com'è — non testato per mancanza di hardware. L'**Ediag Elite** (Kingbolen) usa una propria app e un protocollo non documentato: non è pilotato direttamente, ma le sue letture si possono aggiungere con l'**importazione CSV** o l'inserimento manuale.
 
 ## I tuoi dati
 
@@ -45,6 +51,7 @@ JMeca è un garage e libretto di manutenzione per il desktop, realizzato con Tau
 - Blocco automatico per inattività, **backup cifrati** e ripristino.
 - CSV e allegati esportati escono dalla cassaforte in chiaro, dopo conferma. I vecchi backup possono contenere dati eliminati o una vecchia password.
 - Scadenze, codici ricambio, misure degli pneumatici e lampadine vanno verificati sul manuale del veicolo: i cataloghi non sono banche dati certificate.
+- Nessuna telemetria. Connessioni: dati aperti sui prezzi dei carburanti (cercando stazioni) e, solo se installi l'assistente IA, Hugging Face e GitHub per scaricare modello e motore. Le letture OBD e le domande all'assistente non lasciano mai il computer.
 
 ## Installazione
 
